@@ -60,26 +60,26 @@ Rellis-3D
 ### Ontology:
 With the goal of providing multi-modal data to enhance autonomous off-road navigation, we defined an ontology of object and terrain classes, which largely derives from [the RUGD dataset](http://rugd.vision/) but also includes unique terrain and object classes not present in RUGD. Specifically, sequences from this dataset includes classes such as mud, man-made barriers, and rubble piles. Additionally, this dataset provides a finer-grained class structure for water sources, i.e., puddle and deep water, as these two classes present different traversability scenarios for most robotic platforms. Overall, 20 classes (including void class) are present in the data.
 
-**Ontology Definition** ([Download 18KB](https://drive.google.com/file/d/1K8Zf0ju_xI5lnx3NTDLJpVTs59wmGPI6/view?usp=sharing))
+**Ontology Definition** ([Download 18KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_ontology.zip))
 
 ### Images Statics:
 
 ![Images Statics](./images/img_dist.png)
 
-<span style="color:red"> Note: Due to the limitation of Google Drive, the downloads might be constrained. Please wait for 24h and try again. If you still can't access the file, please email maskjp@tamu.edu with the title "RELLIS-3D Access Request".</span>.
+<span style="color:red"> Note: All files are hosted on [Hugging Face](https://huggingface.co/buckets/maskjp/RELLIS3D). If you can't access a file, please email maskjp@tamu.edu with the title "RELLIS-3D Access Request".</span>
 
 
 ### Image Download: 
 
-**Image with Annotation Examples** ([Download 3MB](https://drive.google.com/file/d/1wIig-LCie571DnK72p2zNAYYWeclEz1D/view?usp=sharing))
+**Image with Annotation Examples** ([Download 3MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_image_examples.zip))
 
-**Full Images** ([Download 11GB](https://drive.google.com/file/d/1F3Leu0H_m6aPVpZITragfreO_SGtL2yV/view?usp=sharing))
+**Full Images** ([Download 11GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node.zip))
 
-**Full Image Annotations Color Format** ([Download 119MB](https://drive.google.com/file/d/1HJl8Fi5nAjOr41DPUFmkeKWtDXhCZDke/view?usp=sharing))
+**Full Image Annotations Color Format** ([Download 119MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node_label_color.zip))
 
-**Full Image Annotations ID Format** ([Download 94MB](https://drive.google.com/file/d/16URBUQn_VOGvUqfms-0I8HHKMtjPHsu5/view?usp=sharing))
+**Full Image Annotations ID Format** ([Download 94MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node_label_id.zip))
 
-**Image Split File** ([44KB](https://drive.google.com/file/d/1zHmnVaItcYJAWat3Yti1W_5Nfux194WQ/view?usp=sharing))
+**Image Split File** ([44KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_image_split.zip))
 
 ### LiDAR Scans Statics:
 
@@ -87,9 +87,9 @@ With the goal of providing multi-modal data to enhance autonomous off-road navig
 
 ### LiDAR Download: 
 
-**Ouster LiDAR with Annotation Examples** ([Download 24MB](https://drive.google.com/file/d/1QikPnpmxneyCuwefr6m50fBOSB2ny4LC/view?usp=sharing)) 
+**Ouster LiDAR with Annotation Examples** ([Download 24MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_example.zip)) 
 
-**Ouster LiDAR with Color Annotation PLY Format** ([Download 26GB](https://drive.google.com/file/d/1BZWrPOeLhbVItdN0xhzolfsABr6ymsRr/view?usp=sharing))
+**Ouster LiDAR with Color Annotation PLY Format** ([Download 26GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_color_ply.zip))
 
 The header of the PLY file is described as followed:
 ```
@@ -111,34 +111,33 @@ property uchar blue
 To visualize the color of the ply file, please use [CloudCompare](https://www.danielgm.net/cc/) or [Open3D](http://www.open3d.org/). Meshlab has problem to visualize the color.
 
 
-**Ouster LiDAR SemanticKITTI Format** ([Download 14GB](https://drive.google.com/file/d/1lDSVRf_kZrD0zHHMsKJ0V1GN9QATR4wH/view?usp=sharing))
+**Ouster LiDAR SemanticKITTI Format** ([Download 14GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_kitti_bin.zip))
 
 To visualize the datasets using the SemanticKITTI tools, please use this fork: [https://github.com/unmannedlab/point_labeler](https://github.com/unmannedlab/point_labeler)
 
-**Ouster LiDAR Annotation SemanticKITTI Format** ([Download 174MB](https://drive.google.com/file/d/12bsblHXtob60KrjV7lGXUQTdC5PhV8Er/view?usp=sharing))
+**Ouster LiDAR Annotation SemanticKITTI Format** ([Download 174MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_semantickitti_label_id_20210614.zip))
 
-**Ouster LiDAR Scan Poses files** ([Download 174MB](https://drive.google.com/file/d/1V3PT_NJhA41N7TBLp5AbW31d0ztQDQOX/view?usp=sharing))
+**Ouster LiDAR Scan Poses files** ([Download 595KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20210614.zip))
 
-**Ouster LiDAR Split File** ([75KB](https://drive.google.com/file/d/1raQJPySyqDaHpc53KPnJVl3Bln6HlcVS/view?usp=sharing)) 
-
-
-**Velodyne LiDAR SemanticKITTI Format** ([Download 5.58GB](https://drive.google.com/file/d/1PiQgPQtJJZIpXumuHSig5Y6kxhAzz1cz/view?usp=sharing))
+**Ouster LiDAR Split File** ([75KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_split.zip)) 
 
 
-**Velodyne LiDAR Annotation SemanticKITTI Format** ([Download 143.6MB](https://drive.google.com/file/d/1n-9FkpiH4QUP7n0PnQBp-s7nzbSzmxp8/view?usp=sharing))
+**Velodyne LiDAR SemanticKITTI Format** ([Download 5.58GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_kitti_bin.zip))
+
+
+**Velodyne LiDAR Annotation SemanticKITTI Format** ([Download 143.6MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_semantickitti_label_id.zip))
 
 ### Calibration Download: 
-**Camera Instrinsic** ([Download 2KB](https://drive.google.com/file/d/1NAigZTJYocRSOTfgFBddZYnDsI_CSpwK/view?usp=sharing))
+**Camera Instrinsic** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic.zip))
 
-**Basler Camera to Ouster LiDAR** ([Download 3KB](https://drive.google.com/file/d/19EOqWS9fDUFp4nsBrMCa69xs9LgIlS2e/view?usp=sharing))
+**Basler Camera to Ouster LiDAR** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20210224.zip))
 
-**Velodyne LiDAR to Ouster LiDAR** ([Download 3KB](https://drive.google.com/file/d/1T6yPwcdzJoU-ifFRelLtDLPuPQswIQwf/view?usp=sharing))
+**Velodyne LiDAR to Ouster LiDAR** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster.zip))
 
-**Stereo Calibration** ([Download 3KB](https://drive.google.com/file/d/1cP5-l_nYt3kZ4hZhEAHEdpt2fzToar0R/view?usp=sharing))
+**Stereo Calibration** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration.zip))
 
 
-**Calibration Raw Data** ([Download 774MB](https://drive.google.com/drive/folders/1VAb-98lh6HWEe_EKLhUC1Xle0jkpp2Fl?usp=sharing
-))
+**Calibration Raw Data** ([Download 774MB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/raw_data))
 
 ## Benchmarks
 
@@ -204,28 +203,28 @@ Topic Name | Message Tpye | Message Descriptison
 ### ROS Bag Download
 
 The following are the links for the ROS Bag files. 
-* Synced data (60 seconds example [2 GB](https://drive.google.com/file/d/13EHwiJtU0aAWBQn-ZJhTJwC1Yx2zDVUv/view?usp=sharing)): includes  synced */os1_cloud_node/points*, */pylon_camera_node/camera_info* and */pylon_camera_node/image_raw*
-* Full-stack Merged data:(60 seconds example [4.2 GB](https://drive.google.com/file/d/1qSeOoY6xbQGjcrZycgPM8Ty37eKDjpJL/view?usp=sharing)): includes all data in above table and extrinsic calibration info data embedded in the tf tree.
-* Full-stack Split Raw data:(60 seconds example [4.3 GB](https://drive.google.com/file/d/1-TDpelP4wKTWUDTIn0dNuZIT3JkBoZ_R/view?usp=sharing)): is orignal data recorded by ```rosbag record``` command. 
+* Synced data (60 seconds example [2 GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/examples/example_synced.bag.zip)): includes  synced */os1_cloud_node/points*, */pylon_camera_node/camera_info* and */pylon_camera_node/image_raw*
+* Full-stack Merged data:(60 seconds example [4.2 GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/examples/example_merged.bag.zip)): includes all data in above table and extrinsic calibration info data embedded in the tf tree.
+* Full-stack Split Raw data:(60 seconds example [4.3 GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/examples/example_raw.bag.zip)): is orignal data recorded by ```rosbag record``` command. 
 
-**Sequence 00000**: Synced data: ([12GB](https://drive.google.com/file/d/1bIb-6fWbaiI9Q8Pq9paANQwXWn7GJDtl/view?usp=sharing)) Full-stack Merged data: ([23GB](https://drive.google.com/file/d/1grcYRvtAijiA0Kzu-AV_9K4k2C1Kc3Tn/view?usp=sharing)) Full-stack Split Raw data: ([29GB](https://drive.google.com/drive/folders/1IZ-Tn_kzkp82mNbOL_4sNAniunD7tsYU?usp=sharing))
+**Sequence 00000**: Synced data: ([12GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00000/00000_synced_20210224.zip)) Full-stack Merged data: ([23GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00000/00000_20210224.zip)) Full-stack Split Raw data: ([29GB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/bags/00000/00000_raw_data))
 
 [![Sequence 00000 Video](https://img.youtube.com/vi/Qc7IepWGKr8/0.jpg)](https://www.youtube.com/watch?v=Qc7IepWGKr8)
 
-**Sequence 00001**: Synced data: ([8GB](https://drive.google.com/file/d/1xNjAFE3cv6X8n046irm8Bo5QMerNbwP1/view?usp=sharing)) Full-stack Merged data: ([16GB](https://drive.google.com/file/d/1geoU45pPavnabQ0arm4ILeHSsG3cU6ti/view?usp=sharing)) Full-stack Split Raw data: ([22GB](https://drive.google.com/drive/folders/1hf-vF5zyTKcCLqIiddIGdemzKT742T1t?usp=sharing))
+**Sequence 00001**: Synced data: ([8GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00001/00001_synced_20210224.zip)) Full-stack Merged data: ([16GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00001/00001_20210224.zip)) Full-stack Split Raw data: ([22GB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/bags/00001/00001_raw_data))
 
 [![Sequence 00001 Video](https://img.youtube.com/vi/nO5JADjDWQ0/0.jpg)](https://www.youtube.com/watch?v=nO5JADjDWQ0)
 
-**Sequence 00002**: Synced data: ([14GB](https://drive.google.com/file/d/1gy0ehP9Buj-VkpfvU9Qwyz1euqXXQ_mj/view?usp=sharing)) Full-stack Merged data: ([28GB](https://drive.google.com/file/d/1h0CVg62jTXiJ91LnR6md-WrUBDxT543n/view?usp=sharing)) Full-stack Split Raw data: ([37GB](https://drive.google.com/drive/folders/1R8jP5Qo7Z6uKPoG9XUvFCStwJu6rtliu?usp=sharing))
+**Sequence 00002**: Synced data: ([14GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00002/00002_synced_20210224.zip)) Full-stack Merged data: ([28GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00002/00002_20210224.zip)) Full-stack Split Raw data: ([37GB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/bags/00002/00002_raw_data))
 
 [![Sequence 00002 Video](https://img.youtube.com/vi/aXaOmzjHmNE/0.jpg)](https://www.youtube.com/watch?v=aXaOmzjHmNE)
 
-**Sequence 00003**:Synced data: ([8GB](https://drive.google.com/file/d/1vCeZusijzyn1ZrZbg4JaHKYSc2th7GEt/view?usp=sharing)) Full-stack Merged data: ([15GB](https://drive.google.com/file/d/1glJzgnTYLIB_ar3CgHpc_MBp5AafQpy9/view?usp=sharing)) Full-stack Split Raw data: ([19GB](https://drive.google.com/drive/folders/1iP0k6dbmPdAH9kkxs6ugi6-JbrkGhm5o?usp=sharing))
+**Sequence 00003**:Synced data: ([8GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00003/00003_synced_20210224.zip)) Full-stack Merged data: ([15GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00003/00003_20210224.zip)) Full-stack Split Raw data: ([19GB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/bags/00003/00003_raw_data))
 
 
 [![Sequence 00003 Video](https://img.youtube.com/vi/Kjo3tGDSbtU/0.jpg)](https://www.youtube.com/watch?v=Kjo3tGDSbtU)
 
-**Sequence 00004**:Synced data: ([7GB](https://drive.google.com/file/d/1gxODhAd8CBM5AGvsoyuqN7yGpWazzmVy/view?usp=sharing)) Full-stack Merged data: ([14GB](https://drive.google.com/file/d/1AuEjX0do3jGZhGKPszSEUNoj85YswNya/view?usp=sharing)) Full-stack Split Raw data: ([17GB](https://drive.google.com/drive/folders/1WV9pecF2beESyM7N29W-nhi-JaoKvEqc?usp=sharing))
+**Sequence 00004**:Synced data: ([7GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00004/00004_synced_20210224.zip)) Full-stack Merged data: ([14GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/bags/00004/00004_20210224.zip)) Full-stack Split Raw data: ([17GB](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/bags/00004/00004_raw_data))
 
 
 [![Sequence 00004 Video](https://img.youtube.com/vi/lLLYTI4TCD4/0.jpg)](https://www.youtube.com/watch?v=lLLYTI4TCD4)
@@ -239,7 +238,7 @@ To run cartographer on RELLIS-3D please refer to [here](https://github.com/unman
 
 
 ## Full Data Download:
-[Access Link](https://drive.google.com/drive/folders/1aZ1tJ3YYcWuL3oWKnrTIC5gq46zx1bMc?usp=sharing)
+[Download on Hugging Face](https://huggingface.co/buckets/maskjp/RELLIS3D)
 
 ## Citation
 ```

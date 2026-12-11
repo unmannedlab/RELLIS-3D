@@ -23,7 +23,7 @@ The models are initialized by the weights pretrained on the ImageNet. You can do
 
 **Note: the pre-trained model was updated on June 8th 2021**
 
-Dowload pre-trained model ([Download 751MB](https://drive.google.com/file/d/137Lfw6HcDmdEReu_R7Q_I-zmRvvqFys3/view?usp=sharing))
+Dowload pre-trained model ([Download 751MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/pretrained_models/hrnet_best.zip))
 
 To retrain the HRNet on RELLIS-3D:
 ```
@@ -48,7 +48,7 @@ python train.py --dataset rellis --bs_mult 3 --lr 0.001 --exp final \
                 --test_sv_path /path/for/save/prediction
 ```
 Add dataset path to ```__C.DATASET.RELLIS_DIR``` in ```benchmarks/GSCNN-master/config.py``` 
-Dowload pre-trained model ([Download 1GB](https://drive.google.com/file/d/1Z8OlstkdzDrY9k-yxMQmVB192ac8j4MD/view?usp=sharing))
+Dowload pre-trained model ([Download 1GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/pretrained_models/gscnn_best.pth))
 
 
 To retrain the GSCNN on RELLIS-3D:
@@ -72,7 +72,7 @@ export CUDA_VISIBLE_DEVICES="1"
 cd /path/to/code/benchmarks/SalsaNext/train/tasks/semantic  
 python infer2.py -d /path/to/RELLIS-3D -l /path/for/save/prediction -s test -m /path/to/pre-trained/model/folder
 ```
-Dowload pre-trained model ([Download 157MB](https://drive.google.com/file/d/1DxuzlnFKnU8EpSuODRywJUrJlieUUheg/view?usp=sharing))
+Dowload pre-trained model ([Download 157MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/pretrained_models/salsanext_best.zip))
 
 To retrain the SalsaNext on RELLIS-3D:
 ```
@@ -96,7 +96,7 @@ chosen_log = '/path/to/pretrained/model/folder'
 config.sv_path = "/path/to/save/prediction"
 config.data_path = "/path/to/RELLIS-3D"
 ```
-Dowload pre-trained model ([Download 1GB](https://drive.google.com/file/d/1Exrt4yWDhgucx_vr08hAuXTcaLUcpXXm/view?usp=sharing))
+Dowload pre-trained model ([Download 1GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/pretrained_models/kpconv_best.zip))
 
 
 To retrain the KPConv on RELLIS-3D:

@@ -396,18 +396,12 @@
     <child link="diff_link"/>
     <origin rpy="0 0 0" xyz="-0.5826 0 0.24979"/>
   </joint>
-  <!-- Sensor Frame. -->
+  <!-- Sensor Frame (updated with multi-sequence confirmed calibration 2026-12-22). -->
   <link name="imu_link"/>
   <joint name="imu_link_joint" type="fixed">
     <parent link="top_chassis_link"/>
     <child link="imu_link"/>
     <origin rpy="0 3.1415926 -3.1415926" xyz="-0.26 0 0.445"/>
-  </joint>
-  <link name="velodyne"/>
-  <joint name="imu_to_velodyne" type="fixed">
-    <parent link="imu_link"/>
-    <child link="velodyne"/>
-    <origin rpy="0 3.1415926 -3.1415926" xyz="0.6 0 0"/>
   </joint>
   <link name="os1_frame"/>
   <joint name="os1_to_imu" type="fixed">
@@ -432,6 +426,31 @@
     <parent link="ouster1/os1_sensor"/>
     <child link="ouster1/os1_imu"/>
     <origin rpy="0 0 0" xyz="0.006253 -0.011775 0.007645"/>
+  </joint>
+  <!-- Calibrated multi-sensor extrinsics anchored at ouster1/os1_lidar -->
+  <link name="velodyne"/>
+  <joint name="os1_lidar_to_velodyne" type="fixed">
+    <parent link="ouster1/os1_lidar"/>
+    <child link="velodyne"/>
+    <origin rpy="0.003585 -0.011230 3.120650" xyz="-0.153917 0.032040 -0.222851"/>
+  </joint>
+  <link name="pylon_camera"/>
+  <joint name="os1_lidar_to_pylon_camera" type="fixed">
+    <parent link="ouster1/os1_lidar"/>
+    <child link="pylon_camera"/>
+    <origin rpy="-1.572650 0.025503 1.566124" xyz="-0.133319 0.033396 -0.173769"/>
+  </joint>
+  <link name="nerian_left"/>
+  <joint name="os1_lidar_to_nerian_left" type="fixed">
+    <parent link="ouster1/os1_lidar"/>
+    <child link="nerian_left"/>
+    <origin rpy="-1.563762 0.007730 1.589456" xyz="-0.154663 -0.104354 -0.313164"/>
+  </joint>
+  <link name="nerian_right"/>
+  <joint name="os1_lidar_to_nerian_right" type="fixed">
+    <parent link="ouster1/os1_lidar"/>
+    <child link="nerian_right"/>
+    <origin rpy="-1.561529 0.010306 1.590760" xyz="-0.161455 0.145464 -0.315933"/>
   </joint>
   <!-- Bring in simulation data for Gazebo. -->
   <!--xacro:include filename="$(find platform_description)/urdf/warthog.gazebo" /-->

@@ -129,15 +129,17 @@ To visualize the datasets using the SemanticKITTI tools, please use this fork: [
 **Velodyne LiDAR Annotation SemanticKITTI Format** ([Download 143.6MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_semantickitti_label_id.zip))
 
 ### Calibration Download: 
-**Camera Intrinsic (Updated 12/22/2026)** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic_20261222.zip)) | ([Previous v1.0](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic.zip))
+**Camera Intrinsic (Updated 12/22/2026)** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic_20261222.zip)) | ([Archived v1.0](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam_intrinsic.zip))
 
-**Basler Camera to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20261222.zip)) | ([Previous 20210224](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20210224.zip))
+**Basler Camera to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20261222.zip)) | ([Archived 20210224](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam2lidar_20210224.zip))
 
-**Velodyne LiDAR to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster_20261222.zip)) | ([Previous](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster.zip))
+**Velodyne LiDAR to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3d_Velodyne2Oster.zip))
 
-**Stereo Calibration (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration_20261222.zip)) | ([Previous](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration.zip))
+**Stereo Calibration (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/RELLIS3D_stereo_calibration.zip))
 
 **Complete Multi-Sensor Calibration Bundle (Includes IMU, GPS/VN-300, Pose Graph & URDF, 12/22/2026)** ([Download 9KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261222.zip))
+
+**Archived Previous Calibration Files** ([Browse Archive](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive))
 
 **Calibration Recovery & Verification Toolkit**: See [calibration/README.md](./calibration/README.md)
 

@@ -14,6 +14,7 @@ Peng Jiang<sup>1</sup>, Philip Osteen<sup>2</sup>, Maggie Wigness<sup>2</sup> an
 * 06/14/2021 fix missing labels of point cloud and fix wrong poses
 * 01/24/2022 add Velodyne point clouds in kitti format and labels transfered from Ouster
 * 12/22/2026 recover and validate multi-sensor calibration (camera intrinsics, Ouster↔Basler, Velodyne↔Ouster, Nerian stereo, IMU, GPS/VN-300), add `calibration/` recovery toolkit, and fix `vel2os1.yaml` inversion bug in `utils/lidar2img.ipynb`
+* 12/22/2026 release Stereo Depth & Ouster-64 Fused Dense RGB-D dataset (`6,234` unique frames aligned 1:1 with all 2D-annotated Basler RGB images & labels) plus multi-GPU `python -m calibration generate-depth` pipeline
 ## Overview
 Semantic scene understanding is crucial for robust and safe autonomous navigation, particularly so in off-road environments. Recent deep learning advances for 3D semantic segmentation rely heavily on large sets of training data; however, existing autonomy datasets represent urban environments or lack multimodal off-road data. We fill this gap with RELLIS-3D, a multimodal dataset collected in an off-road environment containing annotations for **13,556 LiDAR scans** and **6,235 images**. The data was collected on the Rellis Campus of Texas A\&M University and presents challenges to existing algorithms related to class imbalance and environmental topography. Additionally, we evaluate the current state of the art deep learning semantic segmentation models on this dataset. Experimental results show that RELLIS-3D presents challenges for algorithms designed for segmentation in urban environments. Except for the annotated data, the dataset also provides full-stack sensor data in ROS bag format, including **RGB camera images**, **LiDAR point clouds**, **a pair of stereo images**, **high-precision GPS measurement**, and **IMU data**. This novel dataset provides the resources needed by researchers to develop more advanced algorithms and investigate new research directions to enhance autonomous navigation in off-road environments.
 
@@ -81,6 +82,20 @@ With the goal of providing multi-modal data to enhance autonomous off-road navig
 **Full Image Annotations ID Format** ([Download 94MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node_label_id.zip))
 
 **Image Split File** ([44KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_image_split.zip))
+
+### Stereo Depth & Dense RGB-D Download (Added 12/22/2026):
+
+Dense metric depth maps (lossless 16-bit millimeter PNG, `uint16 = round(depth_m * 1000)`, `0 = invalid`, range `0.5 m`–`65.5 m`) and rectified Nerian Karmin2 stereo pairs aligned **1:1** with all **6,234** unique 2D-annotated Basler RGB frames across sequences `00000`–`00004` (`BridgeDepth` + full 64-beam Ouster OS1-64 Screened Poisson Disparity Fusion, hardware `header.stamp` synchronized):
+
+**Basler-Aligned Dense RGB-D Depth (`1920×1200`, aligned pixel-for-pixel with `pylon_camera_node` & 2D labels)** ([Download 3.5GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip))
+
+**Ouster OS1-64 + Neural Stereo Fused Depth (`800×592`, rectified Nerian frame)** ([Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261222.zip))
+
+**Pure Neural Stereo Depth (`800×592`, static rig-calibrated `BridgeDepth`, zero per-frame LiDAR leakage)** ([Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261222.zip))
+
+**Rectified Nerian Karmin2 Stereo Pairs (`800×592` RGB + `nerian_camera_info.yaml` + manifests)** ([Download 9.0GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_nerian_rectified_stereo_20261222.zip))
+
+**Verification Report, 5-Sequence Cross-Validation Metadata & Visual QC Figures** ([Browse `depth/`](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/depth))
 
 ### LiDAR Scans Statics:
 

@@ -33,6 +33,13 @@ from .lidar_camera import (
     render_lidar_projection,
 )
 from .lidar_lidar import calibrate_lidar_to_lidar, render_lidar_alignment_bev
+from .depth_pipeline import (
+    ALL_PRODUCTS,
+    collect_target_frames_from_dir,
+    collect_target_frames_from_list,
+    copy_calibration_files_to_release,
+    generate_depth_for_sequence,
+)
 from .rosbag_reader import extract_rellis_bag
 
 
@@ -234,6 +241,57 @@ def cmd_extract_bag(args: argparse.Namespace) -> None:
     print(json.dumps(res, indent=2))
 
 
+def cmd_generate_depth(args: argparse.Namespace) -> None:
+    target_frames = None
+    if args.target_dir:
+        target_frames = collect_target_frames_from_dir(args.target_dir)
+    elif args.target_list:
+        target_frames = collect_target_frames_from_list(args.target_list, sequence=args.seq)
+
+    gpus = [int(g.strip()) for g in args.gpus.split(",") if g.strip() != ""]
+    products = [p.strip().lower() for p in args.products.split(",") if p.strip()]
+    static_affine = None
+    if args.static_scale is not None or args.static_bias is not None:
+        static_affine = (
+            1.0 if args.static_scale is None else float(args.static_scale),
+            0.0 if args.static_bias is None else float(args.static_bias),
+        )
+
+    out_root = Path(args.out)
+    out_seq = out_root / args.seq if args.seq else out_root
+    copy_calibration_files_to_release(
+        out_root,
+        nerian_yaml=args.nerian_yaml,
+        bundle_yaml=args.bundle,
+        pylon_yaml=args.pylon_yaml,
+    )
+    summary = generate_depth_for_sequence(
+        bag_path=args.bag,
+        out_seq_dir=out_seq,
+        nerian_yaml=args.nerian_yaml,
+        bundle_yaml=args.bundle,
+        pylon_yaml=args.pylon_yaml,
+        seq_name=args.seq or Path(args.bag).stem,
+        model_name=args.model,
+        model_path=args.model_path,
+        scale_mode=args.scale_mode,
+        products=products,
+        target_frames=target_frames,
+        static_affine=static_affine,
+        gpus=gpus,
+        cpu_workers_per_gpu=args.cpu_workers,
+        max_target_slop=args.target_slop,
+        max_os1_slop=args.os1_slop,
+        min_depth_m=args.min_depth,
+        max_depth_m=args.max_depth,
+        poisson_downsample=args.poisson_downsample,
+        stride=args.stride,
+        max_frames=args.max_frames,
+        resume=not args.no_resume,
+    )
+    print(json.dumps(summary, indent=2))
+
+
 def cmd_run_all(args: argparse.Namespace) -> None:
     """Run available calibration stages and enforce global consistency via SE(3) pose graph."""
     frames, _ = load_rellis_sequence(args.data, max_frames=args.max_frames, stride=args.stride)
@@ -390,6 +448,61 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--sync-slop", type=float, default=0.05)
     sp.add_argument("--out", default="calibration_out/extracted_bag")
     sp.set_defaults(func=cmd_extract_bag)
+
+    # generate-depth
+    sp = sub.add_parser(
+        "generate-depth",
+        help="Multi-GPU neural stereo & Ouster-64 fused 16-bit mm PNG depth generation from ROS bag",
+    )
+    sp.add_argument("--bag", required=True, help="Path to RELLIS-3D merged ROS 1 .bag file")
+    sp.add_argument("--out", required=True, help="Output release root directory")
+    sp.add_argument("--seq", default="", help="Sequence ID subfolder (e.g., 00000)")
+    sp.add_argument(
+        "--nerian-yaml",
+        default="utils/nerian_camera_info.yaml",
+        help="Confirmed Nerian stereo calibration YAML",
+    )
+    sp.add_argument("--bundle", required=True, help="Confirmed calibration_bundle.yaml")
+    sp.add_argument(
+        "--pylon-yaml",
+        default="utils/example/pylon_camera_info.yaml",
+        help="Confirmed Basler Pylon camera_info YAML or .txt",
+    )
+    sp.add_argument(
+        "--model",
+        default="bridgedepth",
+        help="Stereo model name (bridgedepth, fs_large, fs_small, raft, sgbm)",
+    )
+    sp.add_argument("--model-path", default=None, help="Optional explicit local ONNX file path")
+    sp.add_argument("--scale-mode", default="auto", choices=("auto", "0_255", "0_1", "imagenet"))
+    sp.add_argument(
+        "--products",
+        default=",".join(ALL_PRODUCTS),
+        help="Comma-separated outputs: rectified,pure,fused,basler",
+    )
+    sp.add_argument(
+        "--target-dir",
+        default=None,
+        help="Match frames to timestamped PNG/JPG filenames in this directory (e.g. pylon_camera_node_label_id)",
+    )
+    sp.add_argument(
+        "--target-list",
+        default=None,
+        help="Match frames to timestamped entries in a split .lst file",
+    )
+    sp.add_argument("--static-scale", type=float, default=None, help="Static rig disparity scale a (d' = a*d + b)")
+    sp.add_argument("--static-bias", type=float, default=None, help="Static rig disparity bias b in px")
+    sp.add_argument("--gpus", default="0", help="Comma-separated GPU IDs (e.g., '2,3', or '-1' for CPU)")
+    sp.add_argument("--cpu-workers", type=int, default=8, help="CPU threads per GPU for fusion & PNG I/O")
+    sp.add_argument("--target-slop", type=float, default=0.08, help="Max |t_nerian - t_target| sync slop (s)")
+    sp.add_argument("--os1-slop", type=float, default=0.10, help="Max |t_os1 - t_nerian| sync slop (s)")
+    sp.add_argument("--min-depth", type=float, default=0.5, help="Minimum valid depth (m)")
+    sp.add_argument("--max-depth", type=float, default=65.5, help="Maximum valid depth (m, <=65.535)")
+    sp.add_argument("--poisson-downsample", type=int, default=2, help="Screened Poisson solver grid factor")
+    sp.add_argument("--stride", type=int, default=1, help="Frame stride when not using --target-dir/--target-list")
+    sp.add_argument("--max-frames", type=int, default=None, help="Optional cap on frames to generate")
+    sp.add_argument("--no-resume", action="store_true", help="Re-generate even if output PNGs exist")
+    sp.set_defaults(func=cmd_generate_depth)
 
     # run-all
     sp = sub.add_parser("run-all", help="Run full multi-sensor calibration + joint pose-graph optimization")

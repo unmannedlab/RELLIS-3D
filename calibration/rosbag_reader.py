@@ -320,6 +320,178 @@ class BagMessage:
     raw: bytes
 
 
+@dataclass
+class BagChunkInfo:
+    chunk_pos: int
+    start_time: float
+    end_time: float
+    conn_counts: Dict[int, int]
+
+
+def peek_ros1_header_stamp(raw: bytes) -> float:
+    """Read ``std_msgs/Header.stamp`` (seconds) from a serialized ROS 1 message without full decode."""
+    _, secs, nsecs = struct.unpack_from("<III", raw, 0)
+    return float(secs) + float(nsecs) * 1e-9
+
+
+def read_ros1_bag_index(
+    bag_path: PathLike,
+) -> Tuple[Dict[int, Tuple[str, str]], List[BagChunkInfo]]:
+    """Read connections and ChunkInfo index directly from a ROS 1 V2.0 bag footer.
+
+    Enables O(1)-seek random access to chunks overlapping target timestamps/topics
+    without sequentially scanning multi-gigabyte bags.
+    """
+    conns: Dict[int, Tuple[str, str]] = {}
+    chunks: List[BagChunkInfo] = []
+    with open(bag_path, "rb") as f:
+        magic = f.readline()
+        if not magic.startswith(b"#ROSBAG V2.0"):
+            raise ValueError(f"{bag_path} is not a ROS 1 V2.0 bag file (got {magic!r})")
+        hlen_b = f.read(4)
+        if len(hlen_b) < 4:
+            return conns, chunks
+        (hlen,) = struct.unpack("<I", hlen_b)
+        hdr = _parse_bag_header_fields(f.read(hlen))
+        (dlen,) = struct.unpack("<I", f.read(4))
+        if hdr.get("op", b"\x00")[0] != 0x03 or "index_pos" not in hdr:
+            return conns, chunks
+        (index_pos,) = struct.unpack("<Q", hdr["index_pos"])
+        if index_pos == 0:
+            return conns, chunks
+
+        f.seek(index_pos)
+        while True:
+            b = f.read(4)
+            if len(b) < 4:
+                break
+            (hl,) = struct.unpack("<I", b)
+            h = _parse_bag_header_fields(f.read(hl))
+            (dl,) = struct.unpack("<I", f.read(4))
+            data = f.read(dl)
+            op = h.get("op", b"\x00")[0]
+            if op == 0x07:  # Connection
+                (cid,) = struct.unpack("<I", h["conn"])
+                topic = h["topic"].decode("utf-8", errors="replace")
+                cdata = _parse_bag_header_fields(data)
+                msgtype = cdata.get("type", b"").decode("utf-8", errors="replace")
+                conns[cid] = (topic, msgtype)
+            elif op == 0x06:  # ChunkInfo
+                (cpos,) = struct.unpack("<Q", h["chunk_pos"])
+                st_s, st_ns = struct.unpack("<II", h["start_time"])
+                et_s, et_ns = struct.unpack("<II", h["end_time"])
+                (cnt,) = struct.unpack("<I", h["count"])
+                conn_counts: Dict[int, int] = {}
+                for i in range(cnt):
+                    cid_i, c_i = struct.unpack_from("<II", data, i * 8)
+                    conn_counts[cid_i] = c_i
+                chunks.append(
+                    BagChunkInfo(
+                        chunk_pos=int(cpos),
+                        start_time=float(st_s) + float(st_ns) * 1e-9,
+                        end_time=float(et_s) + float(et_ns) * 1e-9,
+                        conn_counts=conn_counts,
+                    )
+                )
+    chunks.sort(key=lambda c: c.start_time)
+    return conns, chunks
+
+
+def _merge_time_windows(
+    windows: Sequence[Tuple[float, float]]
+) -> List[Tuple[float, float]]:
+    if not windows:
+        return []
+    sw = sorted((float(a), float(b)) for a, b in windows)
+    merged: List[Tuple[float, float]] = [sw[0]]
+    for a, b in sw[1:]:
+        pa, pb = merged[-1]
+        if a <= pb:
+            merged[-1] = (pa, max(pb, b))
+        else:
+            merged.append((a, b))
+    return merged
+
+
+def iter_ros1_bag_indexed(
+    bag_path: PathLike,
+    topics: Optional[Sequence[str]] = None,
+    time_windows: Optional[Sequence[Tuple[float, float]]] = None,
+) -> Iterator[BagMessage]:
+    """Fast chunk-indexed ROS 1 bag iterator skipping irrelevant topics & time windows.
+
+    Falls back cleanly to ``iter_ros1_bag`` if the bag is unindexed.
+    """
+    conns, chunks = read_ros1_bag_index(bag_path)
+    if not chunks or not conns:
+        yield from iter_ros1_bag(bag_path, topics=topics)
+        return
+
+    topic_set = set(topics) if topics is not None else None
+    wanted_cids = {
+        cid for cid, (t, _) in conns.items() if topic_set is None or t in topic_set
+    }
+    if not wanted_cids:
+        return
+
+    merged_wins = _merge_time_windows(time_windows) if time_windows is not None else None
+    win_idx = 0
+    selected_chunks: List[BagChunkInfo] = []
+    for ch in chunks:
+        if not any(cid in ch.conn_counts for cid in wanted_cids):
+            continue
+        if merged_wins is not None:
+            while win_idx < len(merged_wins) and merged_wins[win_idx][1] < ch.start_time:
+                win_idx += 1
+            if win_idx >= len(merged_wins):
+                break
+            if ch.end_time < merged_wins[win_idx][0]:
+                continue
+        selected_chunks.append(ch)
+
+    if not selected_chunks:
+        return
+
+    with open(bag_path, "rb") as f:
+        for ch in selected_chunks:
+            f.seek(ch.chunk_pos)
+            hlen_b = f.read(4)
+            if len(hlen_b) < 4:
+                continue
+            (hlen,) = struct.unpack("<I", hlen_b)
+            header = _parse_bag_header_fields(f.read(hlen))
+            (dlen,) = struct.unpack("<I", f.read(4))
+            if header.get("op", b"\x00")[0] != 0x05:
+                continue
+            comp = header.get("compression", b"none").decode("ascii", errors="ignore")
+            chunk_raw = f.read(dlen)
+            if comp == "none":
+                chunk_bytes = chunk_raw
+            elif comp == "bz2":
+                chunk_bytes = bz2.decompress(chunk_raw)
+            elif comp == "lz4":
+                import lz4.frame  # type: ignore
+
+                chunk_bytes = lz4.frame.decompress(chunk_raw)
+            else:
+                raise RuntimeError(f"Unsupported ROS bag compression: {comp}")
+
+            for sub_hdr, sub_data in _iter_bag_records(chunk_bytes):
+                if sub_hdr.get("op", b"\x00")[0] != 0x02:
+                    continue
+                (cid,) = struct.unpack("<I", sub_hdr["conn"])
+                if cid not in wanted_cids:
+                    continue
+                tname, mtype = conns[cid]
+                secs, nsecs = struct.unpack("<II", sub_hdr["time"])
+                yield BagMessage(
+                    topic=tname,
+                    msgtype=mtype,
+                    timestamp=float(secs) + float(nsecs) * 1e-9,
+                    raw=sub_data,
+                )
+
+
 def iter_ros1_bag(
     bag_path: PathLike,
     topics: Optional[Sequence[str]] = None,
@@ -572,3 +744,219 @@ def extract_rellis_bag(
         yaml.safe_dump({"frames": manifest, "imu_counts": imu_counts}, f, sort_keys=False)
 
     return {"frames_extracted": saved, "os1_total_scans": os1_seen, "imu_counts": imu_counts, "camera_info_topics": list(cam_infos.keys())}
+
+
+_NERIAN_LEFT_TOPICS = (
+    "/nerian/left/image_raw",
+    "/nerian_left/image_rect_color",
+    "/nerian_left/image_color",
+    "/nerian_stereo/left_image",
+)
+_NERIAN_RIGHT_TOPICS = (
+    "/nerian/right/image_raw",
+    "/nerian_right/image_rect_color",
+    "/nerian_right/image_color",
+    "/nerian_stereo/right_image",
+)
+_OS1_TOPICS = ("/os1_cloud_node/points",)
+
+
+def iter_synced_stereo_frames(
+    bag_path: PathLike,
+    target_frames: Optional[Sequence[Tuple[str, float]]] = None,
+    max_nerian_pair_dt: float = 0.005,
+    max_target_slop: float = 0.08,
+    max_os1_slop: float = 0.10,
+    bag_latency_pad: Tuple[float, float] = (-0.15, 0.45),
+    stride: int = 1,
+    max_frames: Optional[int] = None,
+    include_os1: bool = True,
+) -> Iterator[Dict[str, Any]]:
+    """Stream hardware-timestamp-synchronized (Nerian L/R, Ouster OS1-64) frames from a ROS bag.
+
+    Synchronizes strictly on ``std_msgs/Header.stamp`` rather than bag write time (avoiding
+    ~90 ms ROS transport skew between Basler, Nerian, and Ouster). When ``target_frames``
+    ``[(stem, target_header_stamp), ...]`` is provided, uses chunk-indexed bag seeking to
+    skip irrelevant chunks and yields one matched stereo+LiDAR bundle per target frame.
+    """
+    topics = list(_NERIAN_LEFT_TOPICS) + list(_NERIAN_RIGHT_TOPICS)
+    if include_os1:
+        topics.extend(_OS1_TOPICS)
+
+    left_set = set(_NERIAN_LEFT_TOPICS)
+    right_set = set(_NERIAN_RIGHT_TOPICS)
+    os1_set = set(_OS1_TOPICS)
+
+    if target_frames is not None:
+        sorted_targets = sorted(
+            [(str(stem), float(ts)) for stem, ts in target_frames],
+            key=lambda x: x[1],
+        )
+        if not sorted_targets:
+            return
+        pad_lo, pad_hi = bag_latency_pad
+        windows = [(ts + pad_lo, ts + pad_hi) for _, ts in sorted_targets]
+
+        left_buf: List[Tuple[float, bytes]] = []
+        right_buf: List[Tuple[float, bytes]] = []
+        os1_buf: List[Tuple[float, bytes]] = []
+        t_idx = 0
+        yielded = 0
+
+        def _flush_ready(horizon_ts: float, force: bool = False) -> Iterator[Dict[str, Any]]:
+            nonlocal t_idx, yielded
+            while t_idx < len(sorted_targets):
+                stem, t_tgt = sorted_targets[t_idx]
+                if not force and horizon_ts < t_tgt + max(max_target_slop, max_os1_slop) + 0.08:
+                    break
+                t_idx += 1
+
+                # Find best synchronized (L, R) Nerian pair closest to t_tgt
+                best_pair: Optional[Tuple[float, float, bytes, bytes]] = None
+                best_dt = max_target_slop + 1e-6
+                for tl, rl_raw in left_buf:
+                    dt_t = abs(tl - t_tgt)
+                    if dt_t >= best_dt:
+                        continue
+                    # Nearest right image matching tl
+                    best_r_raw: Optional[bytes] = None
+                    best_r_dt = max_nerian_pair_dt + 1e-6
+                    for tr, rr_raw in right_buf:
+                        dtr = abs(tr - tl)
+                        if dtr < best_r_dt:
+                            best_r_dt = dtr
+                            best_r_raw = rr_raw
+                    if best_r_raw is not None:
+                        best_dt = dt_t
+                        best_pair = (tl, tl - t_tgt, rl_raw, best_r_raw)
+
+                if best_pair is None:
+                    continue
+
+                t_ner, dt_ner_tgt, rl_raw, rr_raw = best_pair
+                os1_pts: Optional[np.ndarray] = None
+                t_os1: Optional[float] = None
+                dt_os1_ner: Optional[float] = None
+                if include_os1 and os1_buf:
+                    best_o = min(os1_buf, key=lambda x: abs(x[0] - t_ner))
+                    if abs(best_o[0] - t_ner) <= max_os1_slop:
+                        t_os1 = best_o[0]
+                        dt_os1_ner = t_os1 - t_ner
+                        os1_pts = decode_ros1_pointcloud2(best_o[1])["points"]
+
+                img_l = decode_ros1_image(rl_raw)["image"]
+                img_r = decode_ros1_image(rr_raw)["image"]
+                yielded += 1
+                yield {
+                    "stem": stem,
+                    "target_ts": t_tgt,
+                    "nerian_ts": t_ner,
+                    "os1_ts": t_os1,
+                    "dt_nerian_target": dt_ner_tgt,
+                    "dt_os1_nerian": dt_os1_ner,
+                    "img_left": img_l,
+                    "img_right": img_r,
+                    "os1_points": os1_pts,
+                }
+                if max_frames is not None and yielded >= max_frames:
+                    t_idx = len(sorted_targets)
+                    return
+
+            # Prune buffers older than next unresolved target - 0.5 s
+            if t_idx < len(sorted_targets):
+                cutoff = sorted_targets[t_idx][1] - 0.5
+                left_buf[:] = [x for x in left_buf if x[0] >= cutoff]
+                right_buf[:] = [x for x in right_buf if x[0] >= cutoff]
+                os1_buf[:] = [x for x in os1_buf if x[0] >= cutoff]
+
+        max_hdr_seen = -1.0
+        for msg in iter_ros1_bag_indexed(bag_path, topics=topics, time_windows=windows):
+            hst = peek_ros1_header_stamp(msg.raw)
+            if msg.topic in left_set:
+                left_buf.append((hst, msg.raw))
+            elif msg.topic in right_set:
+                right_buf.append((hst, msg.raw))
+            elif msg.topic in os1_set:
+                os1_buf.append((hst, msg.raw))
+            if hst > max_hdr_seen:
+                max_hdr_seen = hst
+                yield from _flush_ready(max_hdr_seen, force=False)
+                if t_idx >= len(sorted_targets):
+                    return
+
+        yield from _flush_ready(float("inf"), force=True)
+        return
+
+    # Unfiltered mode: stream all synchronized Nerian stereo pairs (+ nearest Ouster)
+    left_buf = []
+    right_buf = []
+    os1_buf = []
+    pair_idx = 0
+    yielded = 0
+
+    def _flush_unfiltered(horizon_ts: float, force: bool = False) -> Iterator[Dict[str, Any]]:
+        nonlocal pair_idx, yielded
+        keep_left: List[Tuple[float, bytes]] = []
+        for tl, rl_raw in left_buf:
+            if not force and horizon_ts < tl + max_os1_slop + 0.08:
+                keep_left.append((tl, rl_raw))
+                continue
+            best_r = min(right_buf, key=lambda x: abs(x[0] - tl)) if right_buf else None
+            if best_r is None or abs(best_r[0] - tl) > max_nerian_pair_dt:
+                continue
+            if pair_idx % max(1, stride) == 0:
+                os1_pts: Optional[np.ndarray] = None
+                t_os1: Optional[float] = None
+                dt_os1_ner: Optional[float] = None
+                if include_os1 and os1_buf:
+                    best_o = min(os1_buf, key=lambda x: abs(x[0] - tl))
+                    if abs(best_o[0] - tl) <= max_os1_slop:
+                        t_os1 = best_o[0]
+                        dt_os1_ner = t_os1 - tl
+                        os1_pts = decode_ros1_pointcloud2(best_o[1])["points"]
+                sec_i = int(tl)
+                ms_i = int(round((tl - sec_i) * 1000.0))
+                if ms_i >= 1000:
+                    sec_i += 1
+                    ms_i -= 1000
+                stem = f"frame{pair_idx:06d}-{sec_i}_{ms_i:03d}"
+                yielded += 1
+                yield {
+                    "stem": stem,
+                    "target_ts": tl,
+                    "nerian_ts": tl,
+                    "os1_ts": t_os1,
+                    "dt_nerian_target": 0.0,
+                    "dt_os1_nerian": dt_os1_ner,
+                    "img_left": decode_ros1_image(rl_raw)["image"],
+                    "img_right": decode_ros1_image(best_r[1])["image"],
+                    "os1_points": os1_pts,
+                }
+                if max_frames is not None and yielded >= max_frames:
+                    left_buf.clear()
+                    return
+            pair_idx += 1
+        left_buf[:] = keep_left
+        if left_buf:
+            cutoff = min(x[0] for x in left_buf) - 0.5
+        else:
+            cutoff = horizon_ts - 0.5
+        right_buf[:] = [x for x in right_buf if x[0] >= cutoff]
+        os1_buf[:] = [x for x in os1_buf if x[0] >= cutoff]
+
+    max_hdr_seen = -1.0
+    for msg in iter_ros1_bag_indexed(bag_path, topics=topics):
+        hst = peek_ros1_header_stamp(msg.raw)
+        if msg.topic in left_set:
+            left_buf.append((hst, msg.raw))
+        elif msg.topic in right_set:
+            right_buf.append((hst, msg.raw))
+        elif msg.topic in os1_set:
+            os1_buf.append((hst, msg.raw))
+        if hst > max_hdr_seen:
+            max_hdr_seen = hst
+            yield from _flush_unfiltered(max_hdr_seen, force=False)
+            if max_frames is not None and yielded >= max_frames:
+                return
+
+    yield from _flush_unfiltered(float("inf"), force=True)

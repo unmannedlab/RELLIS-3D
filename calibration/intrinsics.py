@@ -221,7 +221,9 @@ def calibrate_stereo_checkerboard(
         obj_pts, l_pts, r_pts, K1, D1, K2, D2, (w, h), criteria=term, flags=flags
     )
 
-    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(K1, D1, K2, D2, (w, h), R, T, alpha=0)
+    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(
+        K1, D1, K2, D2, (w, h), R, np.asarray(T, dtype=np.float64).reshape(3, 1), alpha=0
+    )
     left_cam = CameraModel(K1[0, 0], K1[1, 1], K1[0, 2], K1[1, 2], w, h, D1.ravel())
     right_cam = CameraModel(K2[0, 0], K2[1, 1], K2[0, 2], K2[1, 2], w, h, D2.ravel())
     return StereoModel(
@@ -408,7 +410,7 @@ def refine_stereo_targetless(
         stereo_init.right.dist,
         size,
         R_opt,
-        t_opt,
+        np.asarray(t_opt, dtype=np.float64).reshape(3, 1),
         alpha=0,
     )
     stereo_opt = StereoModel(

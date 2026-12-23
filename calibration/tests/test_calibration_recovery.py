@@ -238,7 +238,7 @@ def test_stereo_targetless_epipolar_recovery() -> None:
         stereo_gt.right.dist,
         (stereo_gt.left.width, stereo_gt.left.height),
         R_bad,
-        stereo_gt.T,
+        np.asarray(stereo_gt.T, dtype=np.float64).reshape(3, 1),
         alpha=0,
     )
     stereo_bad = StereoModel(
@@ -559,4 +559,252 @@ def test_gps_to_lidar_synthetic_recovery() -> None:
     assert np.linalg.norm(res.t_lidar_gps[:2] - t_lg_gt[:2]) < 0.04
     err_w = se3_error(res.T_enu_world, make_se3(R_enu_W_gt, t_enu_W_gt))
     assert err_w["rot_err_deg"] < 0.3
+
+
+# ---------------------------------------------------------------------------
+# 9. LiDAR-Stereo Disparity Fusion, Ring Splitting & Basler RGB-D Projection
+# ---------------------------------------------------------------------------
+
+
+def test_lidar_stereo_fusion_and_basler_projection() -> None:
+    from calibration.stereo_fusion import (
+        StereoRectifier,
+        evaluate_disparity_against_gt,
+        fuse_affine_disparity,
+        fuse_lidar_only_completion,
+        fuse_multiscale_residual,
+        fuse_screened_poisson,
+        project_depth_to_basler,
+        split_ouster_rings,
+    )
+
+    h, w = 160, 224
+    fB = 167.5
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    # Synthetic scene: tilted ground plane + crisp foreground box obstacle (depth step)
+    disp_gt = 4.0 + 0.22 * yy  # disparity 4..39 px (~42m .. 4.3m)
+    fg_box = (yy >= 45) & (yy < 110) & (xx >= 80) & (xx < 145)
+    disp_gt[fg_box] = 32.0  # foreground box at ~5.2m
+
+    # Synthetic textured image matching the box boundary
+    img = np.full((h, w, 3), 120, dtype=np.uint8)
+    img[fg_box] = (40, 180, 50)
+
+    # Corrupt stereo disparity with scale/bias drift + gentle spatial warp
+    disp_stereo = (disp_gt - 1.35) / 1.04 + 0.8 * np.sin(xx / 45.0)
+    disp_stereo = np.maximum(disp_stereo, 0.5).astype(np.float32)
+
+    # Sparse LiDAR scanlines (every 8th row, every 2nd col) + 2% background parallax flyers
+    rng = np.random.default_rng(7)
+    disp_lidar = np.zeros((h, w), dtype=np.float32)
+    mask_l = np.zeros((h, w), dtype=bool)
+    mask_l[4::8, ::2] = True
+    disp_lidar[mask_l] = disp_gt[mask_l] + rng.normal(0.0, 0.08, size=int(mask_l.sum())).astype(np.float32)
+    # Inject background parallax flyers inside the foreground box (d_L << d_stereo)
+    box_l = np.argwhere(mask_l & fg_box)
+    for py, px in box_l[::10]:
+        disp_lidar[py, px] = 8.0
+
+    # Evaluate on held-out pixels (rows NOT in mask_l)
+    vy, vx = np.where(~mask_l & (yy >= 12) & (yy < h - 8))
+    z_gt_hold = fB / disp_gt[vy, vx].astype(np.float64)
+    gt_proj = {
+        "u": vx.astype(np.int32),
+        "v": vy.astype(np.int32),
+        "depth": z_gt_hold,
+        "disparity": disp_gt[vy, vx].astype(np.float64),
+    }
+
+    ev_raw = evaluate_disparity_against_gt(disp_stereo, gt_proj, fB)
+    d_aff, st_aff = fuse_affine_disparity(disp_stereo, disp_lidar)
+    ev_aff = evaluate_disparity_against_gt(d_aff, gt_proj, fB)
+    d_ms, _ = fuse_multiscale_residual(disp_stereo, disp_lidar, img)
+    ev_ms = evaluate_disparity_against_gt(d_ms, gt_proj, fB)
+    d_sp, st_sp = fuse_screened_poisson(disp_stereo, disp_lidar, img, downsample=1)
+    ev_sp = evaluate_disparity_against_gt(d_sp, gt_proj, fB)
+    d_lo, _ = fuse_lidar_only_completion(disp_lidar, img, downsample=1)
+    ev_lo = evaluate_disparity_against_gt(d_lo, gt_proj, fB)
+
+    assert st_aff.n_lidar_rejected > 0  # parallax flyers rejected
+    assert ev_aff["overall"]["epe_px"] < ev_raw["overall"]["epe_px"] * 0.5
+    assert ev_ms["overall"]["epe_px"] < ev_aff["overall"]["epe_px"]
+    assert ev_sp["overall"]["epe_px"] < 0.25
+    assert ev_sp["overall"]["mae_m"] < ev_raw["overall"]["mae_m"] * 0.15
+    assert ev_sp["overall"]["mae_m"] < ev_lo["overall"]["mae_m"]
+    assert st_sp.n_lidar_inliers > 0
+
+    # Verify Ouster ring splitter on ordered 64x2048 cloud
+    dummy_os1 = np.zeros((64 * 2048, 4), dtype=np.float32)
+    in32, gt32 = split_ouster_rings(dummy_os1, keep_every=2, phase=0)
+    assert in32.shape[0] == 32 * 2048 and gt32.shape[0] == 32 * 2048
+    in16, gt48 = split_ouster_rings(dummy_os1, keep_every=4, phase=0)
+    assert in16.shape[0] == 16 * 2048 and gt48.shape[0] == 48 * 2048
+
+    # Verify dense depth projection to Basler frame preserves metric depth
+    stereo = StereoModel.from_nerian_yaml(
+        Path(__file__).resolve().parents[2] / "utils" / "nerian_camera_info.yaml"
+    )
+    rect = StereoRectifier(stereo)
+    const_depth = np.full((rect.height, rect.width), 8.0, dtype=np.float32)
+    basler = CameraModel(fx=1200.0, fy=1200.0, cx=400.0, cy=300.0, width=800, height=600)
+    T_basler_left = make_se3(np.eye(3), [0.10, -0.15, 0.02])
+    depth_b = project_depth_to_basler(const_depth, rect, T_basler_left, basler, splat_radius=1)
+    valid_b = depth_b > 0.0
+    assert np.count_nonzero(valid_b) > 10000
+    assert abs(float(np.median(depth_b[valid_b])) - 8.02) < 0.15
+
+
+def test_depth_png16_static_affine_and_indexed_bag(tmp_path: Path) -> None:
+    from calibration.depth_pipeline import parse_timestamp_from_stem
+    from calibration.rosbag_reader import (
+        iter_ros1_bag_indexed,
+        peek_ros1_header_stamp,
+        read_ros1_bag_index,
+    )
+    from calibration.stereo_fusion import (
+        ONNXStereoBackend,
+        apply_static_disparity_affine,
+        depth_to_uint16_mm,
+        fit_static_rig_affine,
+        load_depth_png16,
+        save_depth_png16,
+    )
+
+    # 1. Scale-mode auto resolution (catches BridgeDepth 0_255 vs FoundationStereo 0_1)
+    assert ONNXStereoBackend.resolve_scale_mode("bridgedepth", "auto") == "0_255"
+    assert ONNXStereoBackend.resolve_scale_mode("raft", "auto") == "0_255"
+    assert ONNXStereoBackend.resolve_scale_mode("fs_large", "auto") == "0_1"
+    assert ONNXStereoBackend.resolve_scale_mode("bridgedepth", "0_1") == "0_1"
+
+    # 2. 16-bit mm PNG depth roundtrip & invalid/out-of-range handling
+    depth_in = np.array(
+        [[0.0, np.nan, 0.05, 1.2345], [10.0, 65.5, 80.0, np.inf]], dtype=np.float32
+    )
+    u16 = depth_to_uint16_mm(depth_in, min_depth_m=0.1, max_depth_m=65.535)
+    assert u16.dtype == np.uint16
+    assert u16[0, 0] == 0 and u16[0, 1] == 0 and u16[0, 2] == 0 and u16[0, 3] == 1234
+    assert u16[1, 0] == 10000 and u16[1, 1] == 65500 and u16[1, 2] == 0 and u16[1, 3] == 0
+
+    png_path = save_depth_png16(tmp_path / "depth.png", depth_in, min_depth_m=0.1, max_depth_m=65.535)
+    depth_rt = load_depth_png16(png_path)
+    assert depth_rt.dtype == np.float32
+    np.testing.assert_allclose(depth_rt[0, 3], 1.234, atol=1e-4)
+    np.testing.assert_allclose(depth_rt[1, 1], 65.5, atol=1e-4)
+    assert depth_rt[1, 2] == 0.0
+
+    # 3. Static rig-level affine calibration recovery
+    rng = np.random.default_rng(123)
+    ds_list, dl_list = [], []
+    for _ in range(4):
+        ds = rng.uniform(3.0, 45.0, size=(64, 64)).astype(np.float32)
+        dl = np.zeros_like(ds)
+        m = rng.random((64, 64)) < 0.25
+        dl[m] = 0.945 * ds[m] + 1.85 + rng.normal(0.0, 0.12, size=int(m.sum())).astype(np.float32)
+        ds_list.append(ds)
+        dl_list.append(dl)
+    fit = fit_static_rig_affine(ds_list, dl_list)
+    assert abs(fit["scale"] - 0.945) < 0.01
+    assert abs(fit["bias_px"] - 1.85) < 0.15
+    d_cal = apply_static_disparity_affine(
+        np.array([[0.0, 10.0, 20.0]], dtype=np.float32), scale=fit["scale"], bias_px=fit["bias_px"]
+    )
+    assert d_cal[0, 0] == 0.0
+    assert abs(d_cal[0, 1] - (fit["scale"] * 10.0 + fit["bias_px"])) < 1e-4
+
+    # 4. RELLIS-3D filename timestamp parser
+    assert abs(parse_timestamp_from_stem("frame000364-1581624689_150") - 1581624689.150) < 1e-6
+    assert parse_timestamp_from_stem("no_timestamp_here") is None
+
+    # 5. Indexed ROS 1 Bag v2.0 chunk-skipping reader & header stamp peeker
+    def _pack_fields(kv: dict) -> bytes:
+        chunks = []
+        for k, v in kv.items():
+            entry = k.encode("ascii") + b"=" + v
+            chunks.append(struct.pack("<I", len(entry)) + entry)
+        return b"".join(chunks)
+
+    def _pack_record(header_kv: dict, data: bytes) -> bytes:
+        h = _pack_fields(header_kv)
+        return struct.pack("<I", len(h)) + h + struct.pack("<I", len(data)) + data
+
+    def _make_msg(sec: int, nsec: int, payload: bytes = b"abc") -> bytes:
+        return struct.pack("<IIII", 1, sec, nsec, 3) + b"cam" + payload
+
+    bag_path = tmp_path / "indexed.bag"
+    # Placeholder bag header (fixed 4096 bytes like real ROS bags)
+    magic = b"#ROSBAG V2.0\n"
+    buf = bytearray(magic)
+    hdr_pos = len(buf)
+    placeholder_hdr = _pack_record(
+        {
+            "op": b"\x03",
+            "index_pos": struct.pack("<Q", 0),
+            "conn_count": struct.pack("<I", 1),
+            "chunk_count": struct.pack("<I", 2),
+        },
+        b"\x20" * 128,
+    )
+    buf.extend(placeholder_hdr)
+
+    conn_data = _pack_fields({"topic": b"/nerian/left/image_raw", "type": b"sensor_msgs/Image"})
+    conn_rec = _pack_record(
+        {"op": b"\x07", "conn": struct.pack("<I", 0), "topic": b"/nerian/left/image_raw"}, conn_data
+    )
+
+    chunk_metas = []
+    for t_sec in (1000, 2000):
+        cpos = len(buf)
+        m_payload = _make_msg(t_sec, 250_000_000)
+        sub_rec = _pack_record(
+            {"op": b"\x02", "conn": struct.pack("<I", 0), "time": struct.pack("<II", t_sec, 300_000_000)},
+            m_payload,
+        )
+        chunk_bytes = conn_rec + sub_rec
+        chunk_rec = _pack_record(
+            {"op": b"\x05", "compression": b"none", "size": struct.pack("<I", len(chunk_bytes))},
+            chunk_bytes,
+        )
+        buf.extend(chunk_rec)
+        chunk_metas.append((cpos, t_sec))
+
+    index_pos = len(buf)
+    buf.extend(conn_rec)
+    for cpos, t_sec in chunk_metas:
+        ci_rec = _pack_record(
+            {
+                "op": b"\x06",
+                "ver": struct.pack("<I", 1),
+                "chunk_pos": struct.pack("<Q", cpos),
+                "start_time": struct.pack("<II", t_sec, 300_000_000),
+                "end_time": struct.pack("<II", t_sec, 300_000_000),
+                "count": struct.pack("<I", 1),
+            },
+            struct.pack("<II", 0, 1),
+        )
+        buf.extend(ci_rec)
+
+    real_hdr = _pack_record(
+        {
+            "op": b"\x03",
+            "index_pos": struct.pack("<Q", index_pos),
+            "conn_count": struct.pack("<I", 1),
+            "chunk_count": struct.pack("<I", 2),
+        },
+        b"\x20" * 128,
+    )
+    assert len(real_hdr) == len(placeholder_hdr)
+    buf[hdr_pos : hdr_pos + len(real_hdr)] = real_hdr
+    bag_path.write_bytes(bytes(buf))
+
+    conns, chunks = read_ros1_bag_index(bag_path)
+    assert len(conns) == 1 and len(chunks) == 2
+    msgs = list(
+        iter_ros1_bag_indexed(
+            bag_path, topics=["/nerian/left/image_raw"], time_windows=[(1999.0, 2001.0)]
+        )
+    )
+    assert len(msgs) == 1
+    assert abs(peek_ros1_header_stamp(msgs[0].raw) - 2000.25) < 1e-6
+
 

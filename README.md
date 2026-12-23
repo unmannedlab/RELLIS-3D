@@ -48,10 +48,14 @@ Rellis-3D
       ├── os1_cloud_node_semantickitti_label_id/     -- containing, ".label" files for Ouster Lidar point cloud with  manually labelled semantics label
       ├── vel_cloud_node_kitti_bin/             -- directory containing ".bin" files with Velodyne 32-Channels point clouds.   
       ├── vel_cloud_node_semantickitti_label_id/     -- containing, ".label" files for Velodyne Lidar point cloud transfered from Ouster point cloud.
-      ├── pylon_camera_node/    -- directory containing ".png" files from the color   camera.  
-      ├── pylon_camera_node_label_color -- color image lable
-      ├── pylon_camera_node_label_id -- id image lable
-      ├── calib.txt             -- calibration of velodyne vs. camera. needed for projection of point cloud into camera.  
+      ├── pylon_camera_node/    -- directory containing ".jpg" files from the Basler color camera.  
+      ├── pylon_camera_node_label_color/ -- color image labels
+      ├── pylon_camera_node_label_id/ -- id image labels
+      ├── pylon_camera_node_depth/ -- (optional 2026-12-22 depth release) 1920x1200 uint16 mm dense RGB-D aligned with Basler RGB & 2D labels
+      ├── depth_fused_os1_stereo/ -- (optional 2026-12-22 depth release) 800x592 uint16 mm Ouster OS1-64 + BridgeDepth fused metric depth
+      ├── stereo_depth_pure/ -- (optional 2026-12-22 depth release) 800x592 uint16 mm pure static-calibrated BridgeDepth (zero per-frame LiDAR)
+      ├── nerian_left/ & nerian_right/ -- (optional 2026-12-22 depth release) 800x592 rectified stereo RGB pairs
+      ├── calib.txt             -- calibration of Ouster/Velodyne vs. camera. needed for projection of point cloud into camera.  
       └── poses.txt             -- file containing the poses of every scan.
 </pre>
 
@@ -85,17 +89,26 @@ With the goal of providing multi-modal data to enhance autonomous off-road navig
 
 ### Stereo Depth & Dense RGB-D Download (Added 12/22/2026):
 
-Dense metric depth maps (lossless 16-bit millimeter PNG, `uint16 = round(depth_m * 1000)`, `0 = invalid`, range `0.5 m`–`65.5 m`) and rectified Nerian Karmin2 stereo pairs aligned **1:1** with all **6,234** unique 2D-annotated Basler RGB frames across sequences `00000`–`00004` (`BridgeDepth` + full 64-beam Ouster OS1-64 Screened Poisson Disparity Fusion, hardware `header.stamp` synchronized):
+Dense metric depth maps (lossless 16-bit millimeter PNG, `uint16 = round(depth_m * 1000)`, `0 = invalid`, valid range `0.5 m`–`65.5 m`) and rectified Nerian Karmin2 stereo pairs aligned **1:1** with all **6,234** unique 2D-annotated Basler RGB frames across sequences `00000`–`00004` (`BridgeDepth` + full 64-beam Ouster OS1-64 Screened Poisson Disparity Fusion, hardware `header.stamp` synchronized):
 
-**Basler-Aligned Dense RGB-D Depth (`1920×1200`, aligned pixel-for-pixel with `pylon_camera_node` & 2D labels)** ([Download 3.5GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip))
+![RELLIS-3D Stereo Depth & Dense RGB-D Overview](./images/stereo_depth_overview.jpg)
 
-**Ouster OS1-64 + Neural Stereo Fused Depth (`800×592`, rectified Nerian frame)** ([Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261222.zip))
+![Basler RGB-D Pixel-Alignment Verification](./images/basler_rgbd_alignment.jpg)
 
-**Pure Neural Stereo Depth (`800×592`, static rig-calibrated `BridgeDepth`, zero per-frame LiDAR leakage)** ([Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261222.zip))
+| Product | Resolution | Frames | Accuracy vs Ouster OS1-64 (1.5–40 m) | Download |
+|---------|------------|--------|--------------------------------------|----------|
+| **Basler-Aligned Dense RGB-D (`pylon_camera_node_depth`)** | `1920×1200` | 6,234 | **5.9–14.2 cm** median error, 94–99% dense fill, pixel-aligned with Basler RGB & 2D labels | [Download 3.5GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip) |
+| **Ouster OS1-64 + Stereo Fused (`depth_fused_os1_stereo`)** | `800×592` | 6,234 | **5.4–15.3 cm** median error (12.4 cm on 32-ring zero-leakage holdout) | [Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261222.zip) |
+| **Pure Neural Stereo (`stereo_depth_pure`)** | `800×592` | 6,234 | **19.5 cm** median / **1.19 m** MAE (static rig-calibrated `BridgeDepth`, **zero per-frame LiDAR leakage**) | [Download 3.2GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261222.zip) |
+| **Rectified Nerian Stereo (`nerian_left` / `nerian_right`)** | `800×592` | 6,234 pairs | Rectified RGB pairs + `nerian_camera_info.yaml` + per-sequence sync manifests | [Download 9.0GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_nerian_rectified_stereo_20261222.zip) |
 
-**Rectified Nerian Karmin2 Stereo Pairs (`800×592` RGB + `nerian_camera_info.yaml` + manifests)** ([Download 9.0GB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_nerian_rectified_stereo_20261222.zip))
+**Verification Report & Cross-Validation Metadata**: [Read `REPORT.md`](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/REPORT.md) | [Browse `depth/` on Hugging Face](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/depth) | Reproduction CLI: `python -m calibration generate-depth` (see [calibration/README.md](./calibration/README.md))
 
-**Verification Report, 5-Sequence Cross-Validation Metadata & Visual QC Figures** ([Browse `depth/`](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/depth))
+```python
+import cv2, numpy as np
+depth_mm = cv2.imread("Rellis-3D/00000/pylon_camera_node_depth/frame000364-1581624689_150.png", cv2.IMREAD_UNCHANGED)
+depth_m = depth_mm.astype(np.float32) / 1000.0  # 0.0 == invalid
+```
 
 ### LiDAR Scans Statics:
 

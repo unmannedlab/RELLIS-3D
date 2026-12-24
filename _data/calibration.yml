@@ -1,0 +1,22 @@
+# Generated from the rellis3d-devkit registry; keep in sync with the devkit.
+- frame: pylon_camera
+  label: Basler RGB camera
+  xyz: -0.133, +0.033, -0.174
+  rpy: -90.11, +1.46, +89.73
+- frame: velodyne
+  label: Velodyne VLP-32C
+  xyz: -0.154, +0.032, -0.223
+  rpy: +0.21, -0.64, +178.80
+- frame: nerian_left
+  label: Nerian stereo, left
+  xyz: -0.155, -0.104, -0.313
+  rpy: -89.60, +0.44, +91.07
+- frame: nerian_right
+  label: Nerian stereo, right
+  xyz: -0.161, +0.145, -0.316
+  rpy: -89.47, +0.59, +91.14
+- frame: vectornav_imu
+  label: VectorNav VN-300
+  xyz: +0.413, +0.018, -0.100
+  rpy: -178.55, +1.61, +175.56
+  rpy_feb15: -178.46, +1.52, +178.78

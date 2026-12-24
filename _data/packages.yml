@@ -1,0 +1,58 @@
+# Generated from the rellis3d-devkit registry; keep in sync with the devkit.
+ontology:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_ontology.zip
+  size: 18 KB
+image_examples:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_image_examples.zip
+  size: 4 MB
+lidar_example:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_example.zip
+  size: 25 MB
+images_full:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node.zip
+  size: 11.6 GB
+image_labels_id:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node_label_id.zip
+  size: 99 MB
+image_labels_color:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_pylon_camera_node_label_color.zip
+  size: 125 MB
+image_split:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_image_split.zip
+  size: 45 KB
+os1_bin:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_kitti_bin.zip
+  size: 15.0 GB
+os1_labels:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_semantickitti_label_id_20210614.zip
+  size: 182 MB
+os1_color_ply:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_color_ply.zip
+  size: 28.3 GB
+vel_bin:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_kitti_bin.zip
+  size: 6.0 GB
+vel_labels:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_semantickitti_label_id.zip
+  size: 151 MB
+lidar_poses:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20210614.zip
+  size: 609 KB
+lidar_split:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_split.zip
+  size: 77 KB
+calib_bundle:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261222.zip
+  size: 9 KB
+depth_basler_rgbd:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip
+  size: 3.7 GB
+depth_fused_os1_stereo:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261222.zip
+  size: 3.4 GB
+depth_stereo_pure:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261222.zip
+  size: 3.4 GB
+nerian_rectified_stereo:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_nerian_rectified_stereo_20261222.zip
+  size: 9.6 GB

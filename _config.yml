@@ -1,0 +1,22 @@
+title: RELLIS-3D Dataset
+description: RELLIS-3D, a multimodal off-road dataset with annotated LiDAR scans, camera images and dense depth, plus the official Python devkit.
+baseurl: "/RELLIS-3D"
+url: "https://unmannedlab.org"
+
+devkit:
+  repository: "unmannedlab/rellis3d-devkit"
+
+theme: minima
+plugins:
+  - jekyll-feed
+markdown: kramdown
+
+exclude:
+  - .bundle/
+  - .jekyll-cache/
+  - .sass-cache/
+  - Gemfile
+  - Gemfile.lock
+  - README.md
+  - vendor/
+  - _site/

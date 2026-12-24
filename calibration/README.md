@@ -1,5 +1,7 @@
 # RELLIS-3D Multi-Sensor Calibration Recovery Toolkit
 
+> **Current calibration: `2026-12-24b`.** This toolkit produced the calibration of 12/22/2026, and the numbers in this file describe that work. The calibration was since re-estimated from the five driving sequences, together with new Ouster scan poses; see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md) and the download links in the [main README](../README.md#calibration-download). The released depth maps were rendered with the 12/22/2026 calibration and still pair with it.
+
 Automated targetless and target-based calibration recovery for all sensors on the RELLIS-3D Clearpath Warthog platform:
 
 - **Ouster OS1-64 ↔ Basler RGB (`pylon_camera_node`)**: Hybrid semantic-mask + semantic-boundary + 3D depth-edge to 2D image-edge alignment on $SE(3)$, with optional joint intrinsic refinement.

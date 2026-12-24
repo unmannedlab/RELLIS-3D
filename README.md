@@ -15,6 +15,7 @@ Peng Jiang<sup>1</sup>, Philip Osteen<sup>2</sup>, Maggie Wigness<sup>2</sup> an
 * 01/24/2022 add Velodyne point clouds in kitti format and labels transfered from Ouster
 * 12/22/2026 recover and validate multi-sensor calibration (camera intrinsics, Ouster↔Basler, Velodyne↔Ouster, Nerian stereo, IMU, GPS/VN-300), add `calibration/` recovery toolkit, and fix `vel2os1.yaml` inversion bug in `utils/lidar2img.ipynb`
 * 12/22/2026 release Stereo Depth & Ouster-64 Fused Dense RGB-D dataset (`6,234` unique frames aligned 1:1 with all 2D-annotated Basler RGB images & labels) plus multi-GPU `python -m calibration generate-depth` pipeline
+* 12/24/2026 release calibration and Ouster scan poses `2026-12-24b`, re-estimated from the five driving sequences: Basler reprojection error 3.9–4.8 px → 2.5–3.7 px, mismatch of the poses where a place is seen again 14–20 cm → 1.5–3 cm, poses tied to gravity and delivered with timestamps ([release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md)). [rellis3d-devkit](https://github.com/unmannedlab/rellis3d-devkit) loads this calibration by default
 ## Overview
 Semantic scene understanding is crucial for robust and safe autonomous navigation, particularly so in off-road environments. Recent deep learning advances for 3D semantic segmentation rely heavily on large sets of training data; however, existing autonomy datasets represent urban environments or lack multimodal off-road data. We fill this gap with RELLIS-3D, a multimodal dataset collected in an off-road environment containing annotations for **13,556 LiDAR scans** and **6,235 images**. The data was collected on the Rellis Campus of Texas A\&M University and presents challenges to existing algorithms related to class imbalance and environmental topography. Additionally, we evaluate the current state of the art deep learning semantic segmentation models on this dataset. Experimental results show that RELLIS-3D presents challenges for algorithms designed for segmentation in urban environments. Except for the annotated data, the dataset also provides full-stack sensor data in ROS bag format, including **RGB camera images**, **LiDAR point clouds**, **a pair of stereo images**, **high-precision GPS measurement**, and **IMU data**. This novel dataset provides the resources needed by researchers to develop more advanced algorithms and investigate new research directions to enhance autonomous navigation in off-road environments.
 
@@ -56,7 +57,8 @@ Rellis-3D
       ├── stereo_depth_pure/ -- (optional 2026-12-22 depth release) 800x592 uint16 mm pure static-calibrated BridgeDepth (zero per-frame LiDAR)
       ├── nerian_left/ & nerian_right/ -- (optional 2026-12-22 depth release) 800x592 rectified stereo RGB pairs
       ├── calib.txt             -- calibration of Ouster/Velodyne vs. camera. needed for projection of point cloud into camera.  
-      └── poses.txt             -- file containing the poses of every scan.
+      ├── poses.txt             -- file containing the poses of every scan.
+      └── times.txt, poses_mid.txt, poses_image.txt -- (2026-12-24b scan poses) time of every pose, pose at mid-sweep, Ouster pose at every Basler image
 </pre>
 
 ## Download Link on BaiDu Pan:
@@ -146,7 +148,9 @@ To visualize the datasets using the SemanticKITTI tools, please use this fork: [
 
 **Ouster LiDAR Annotation SemanticKITTI Format** ([Download 174MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_os1_cloud_node_semantickitti_label_id_20210614.zip))
 
-**Ouster LiDAR Scan Poses files** ([Download 595KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20210614.zip))
+**Ouster LiDAR Scan Poses files (Updated 12/24/2026)** ([Download 2.6MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20261224b.zip)) | ([Previous 20210614](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20210614.zip))
+
+The new `poses.txt` replaces the earlier file row for row and comes with `times.txt`, `poses_mid.txt` and `poses_image.txt`; see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md).
 
 **Ouster LiDAR Split File** ([75KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_split.zip)) 
 
@@ -157,15 +161,17 @@ To visualize the datasets using the SemanticKITTI tools, please use this fork: [
 **Velodyne LiDAR Annotation SemanticKITTI Format** ([Download 143.6MB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_semantickitti_label_id.zip))
 
 ### Calibration Download: 
-**Camera Intrinsic (Updated 12/22/2026)** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic_20261222.zip)) | ([Archived v1.0](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam_intrinsic.zip))
+The current calibration is `2026-12-24b` ([release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md)). Use the files of one date together: the Basler intrinsics and the Basler-to-LiDAR transform compensate for each other. The stereo depth and RGB-D maps above were rendered with the 12/22/2026 calibration and must be back-projected with it.
 
-**Basler Camera to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20261222.zip)) | ([Archived 20210224](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam2lidar_20210224.zip))
+**Camera Intrinsic (Updated 12/24/2026)** ([Download 3KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic_20261224b.zip)) | ([12/22/2026](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam_intrinsic_20261222.zip)) | ([Archived v1.0](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam_intrinsic.zip))
 
-**Velodyne LiDAR to Ouster LiDAR (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3d_Velodyne2Oster.zip))
+**Basler Camera to Ouster LiDAR (Updated 12/24/2026)** ([Download 1KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20261224b.zip)) | ([12/22/2026](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_cam2lidar_20261222.zip)) | ([Archived 20210224](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3D_cam2lidar_20210224.zip))
 
-**Stereo Calibration (Updated 12/22/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/RELLIS3D_stereo_calibration.zip))
+**Velodyne LiDAR to Ouster LiDAR (Updated 12/24/2026)** ([Download 1KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster_20261224b.zip)) | ([12/22/2026](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3d_Velodyne2Oster_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/Rellis_3d_Velodyne2Oster.zip))
 
-**Complete Multi-Sensor Calibration Bundle (Includes IMU, GPS/VN-300, Pose Graph & URDF, 12/22/2026)** ([Download 9KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261222.zip))
+**Stereo Calibration (Updated 12/24/2026)** ([Download 2KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration_20261224b.zip)) | ([12/22/2026](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/RELLIS3D_stereo_calibration_20261222.zip)) | ([Archived](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/archive/RELLIS3D_stereo_calibration.zip))
+
+**Complete Multi-Sensor Calibration Bundle (Cameras, LiDARs, Stereo, IMUs, GPS Point, Clock Offsets & URDF, 12/24/2026)** ([Download 10KB](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261224b.zip)) | ([12/22/2026](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261222.zip))
 
 **Archived Previous Calibration Files** ([Browse Archive](https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive))
 

@@ -42,25 +42,45 @@ description: The RELLIS-3D recording vehicle, sensors and calibration.
   <div class="wrap">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Calibration, 22 December 2026</p>
+        <p class="eyebrow">Calibration, 24 December 2026</p>
         <h2>Sensor poses in the Ouster frame.</h2>
       </div>
-      <p>These values replace the original calibration. Each row is the pose of a sensor in <code>os1_lidar</code>, so it maps points from that sensor into the Ouster frame.</p>
+      <p>These values were estimated from the five driving sequences and replace earlier calibrations. Each row is the pose of a sensor in <code>os1_lidar</code>, so it maps points from that sensor into the Ouster frame.</p>
     </div>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Frame</th><th>Sensor</th><th>Translation x, y, z (m)</th><th>Rotation roll, pitch, yaw (deg)</th></tr></thead>
         <tbody>
           {% for row in site.data.calibration %}
-          <tr><td>{{ row.frame }}</td><td>{{ row.label }}</td><td><code>{{ row.xyz }}</code></td><td><code>{{ row.rpy }}</code>{% if row.rpy_feb15 %} on 13 February<br><code>{{ row.rpy_feb15 }}</code> on 15 February{% endif %}</td></tr>
+          <tr><td>{{ row.frame }}</td><td>{{ row.label }}</td><td><code>{{ row.xyz }}</code></td><td><code>{{ row.rpy }}</code></td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
-    <p class="table-note">The table is rounded. Load the full matrices, intrinsics and IMU transforms from the bundle, or with <code>Calibration.for_sequence("00000")</code> in the <a href="{{ '/devkit/' | relative_url }}">devkit</a>, which picks the right values for each recording day.</p>
+    <p class="table-note">The table is rounded. Load the full matrices, intrinsics, IMU transforms and clock offsets from the bundle, or with <code>Calibration.for_sequence("00000")</code> in the <a href="{{ '/devkit/' | relative_url }}">devkit</a>. On sequences left out of the solve, the reprojection error of the color camera is 2.5–3.7 px, against 3.9–4.8 px with the calibration of 22 December 2026. The depth maps were made with that earlier calibration; read them with <code>Calibration.for_released_depth("00000")</code>.</p>
     <div class="button-row">
       <a class="button" href="{{ site.data.packages.calib_bundle.url }}">Download calibration bundle</a>
+      <a class="button button--quiet" href="{{ site.data.packages.release_notes.url }}">Release notes</a>
       <a class="button button--quiet" href="https://github.com/unmannedlab/RELLIS-3D/tree/main/calibration">Calibration tools</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="poses">
+  <div class="wrap">
+    <div class="section-head">
+      <div><p class="eyebrow">Scan poses, 24 December 2026</p><h2>A pose and a time for every Ouster scan.</h2></div>
+      <p>The poses were re-estimated from the driving data with LiDAR-inertial odometry, scan matching between passes of the same place, and the measured direction of gravity. They replace the poses of June 2021 row for row.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="card feature"><div class="feature-accent"></div><h3>Places seen twice</h3><p>Where a drive passes the same place again, the scans now agree within 3 cm in the median, and within 4.5 cm where every match nearby was left out of the solve. With the 2021 poses they were 14–20 cm apart.</p></div>
+      <div class="card feature"><div class="feature-accent"></div><h3>Height</h3><p>Every pose is tied to gravity. Along a drive, map height now follows the height that gravity gives to within 0.05–0.15 m. With the 2021 poses it bent away by 0.4–1.1 m.</p></div>
+      <div class="card feature"><div class="feature-accent"></div><h3>Times and image poses</h3><p><code>times.txt</code> gives the time of each pose, <code>poses_mid.txt</code> the pose at mid-sweep, and <code>poses_image.txt</code> the Ouster pose at the moment of each color image.</p></div>
+    </div>
+    <p class="table-note">There is no independent height reference: the slope of a drive is good to about 0.05–0.1°, which is 9–17 cm over 100 m. Sequence 00000 passes no place twice, so its drift cannot be checked. The release notes list the other limits.</p>
+    <div class="button-row">
+      <a class="button" href="{{ site.data.packages.lidar_poses.url }}">Download scan poses</a>
+      <a class="button button--quiet" href="{{ site.data.packages.release_notes.url }}">Release notes</a>
     </div>
   </div>
 </section>

@@ -36,14 +36,22 @@ vel_labels:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_vel_cloud_node_semantickitti_label_id.zip
   size: 151 MB
 lidar_poses:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20261224b.zip
+  size: 2.6 MB
+lidar_poses_20210614:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20210614.zip
   size: 609 KB
 lidar_split:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_split.zip
   size: 77 KB
 calib_bundle:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261224b.zip
+  size: 10 KB
+calib_bundle_20261222:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261222.zip
   size: 9 KB
+release_notes:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md
 depth_basler_rgbd:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip
   size: 3.7 GB

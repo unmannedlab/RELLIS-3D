@@ -48,9 +48,9 @@ hf buckets sync hf://buckets/maskjp/RELLIS3D \
           <tr><td>Ouster color PLY</td><td>Labeled clouds with color. Open with CloudCompare or Open3D</td><td>{{ p.os1_color_ply.size }}</td><td><a href="{{ p.os1_color_ply.url }}">Download</a></td></tr>
           <tr><td>Velodyne scans</td><td>VLP-32C point clouds in SemanticKITTI format</td><td>{{ p.vel_bin.size }}</td><td><a href="{{ p.vel_bin.url }}">Download</a></td></tr>
           <tr><td>Velodyne labels</td><td>Point labels transferred from Ouster</td><td>{{ p.vel_labels.size }}</td><td><a href="{{ p.vel_labels.url }}">Download</a></td></tr>
-          <tr><td>Scan poses</td><td>A pose for every Ouster scan, corrected June 2021</td><td>{{ p.lidar_poses.size }}</td><td><a href="{{ p.lidar_poses.url }}">Download</a></td></tr>
+          <tr><td>Scan poses</td><td>A pose and a time for every Ouster scan, re-estimated December 2026. The <a href="{{ p.lidar_poses_20210614.url }}">June 2021 poses</a> remain available</td><td>{{ p.lidar_poses.size }}</td><td><a href="{{ p.lidar_poses.url }}">Download</a></td></tr>
           <tr><td>LiDAR splits</td><td>Train, validation and test lists</td><td>{{ p.lidar_split.size }}</td><td><a href="{{ p.lidar_split.url }}">Download</a></td></tr>
-          <tr><td>Calibration</td><td>All sensors, December 2026. Earlier versions are in the <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive">archive</a></td><td>{{ p.calib_bundle.size }}</td><td><a href="{{ p.calib_bundle.url }}">Download</a></td></tr>
+          <tr><td>Calibration</td><td>All sensors, 24 December 2026. The depth maps were made with the <a href="{{ p.calib_bundle_20261222.url }}">22 December 2026 calibration</a>. Older versions are in the <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive">archive</a></td><td>{{ p.calib_bundle.size }}</td><td><a href="{{ p.calib_bundle.url }}">Download</a></td></tr>
           <tr><td>Ontology</td><td>Class IDs, names and colors</td><td>{{ p.ontology.size }}</td><td><a href="{{ p.ontology.url }}">Download</a></td></tr>
         </tbody>
       </table>
@@ -76,7 +76,7 @@ hf buckets sync hf://buckets/maskjp/RELLIS3D \
         </tbody>
       </table>
     </div>
-    <p class="table-note">The first two products use Ouster points as input, so their error against the same LiDAR is not an independent accuracy test. The <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/REPORT.md">verification report</a> describes the method and the held-out checks.</p>
+    <p class="table-note">The first two products use Ouster points as input, so their error against the same LiDAR is not an independent accuracy test. The <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/REPORT.md">verification report</a> describes the method and the held-out checks. The depth maps were rendered with the calibration of 22 December 2026, so turn them into points with that calibration: <code>Calibration.for_released_depth()</code> in the devkit.</p>
   </div>
 </section>
 
@@ -141,7 +141,7 @@ hf buckets sync hf://buckets/maskjp/RELLIS3D \
           <tr><td>/os1_cloud_node/imu</td><td>sensor_msgs/Imu</td><td>Ouster inertial data</td></tr>
           <tr><td>/imu/data</td><td>sensor_msgs/Imu</td><td>Filtered Warthog inertial data</td></tr>
           <tr><td>/odometry/filtered</td><td>nav_msgs/Odometry</td><td>Fused wheel and inertial odometry</td></tr>
-          <tr><td>/tf, /tf_static</td><td>tf2_msgs/TFMessage</td><td>Transforms as recorded. Use the December 2026 calibration for new work</td></tr>
+          <tr><td>/tf, /tf_static</td><td>tf2_msgs/TFMessage</td><td>Transforms as recorded. Use the current calibration for new work</td></tr>
         </tbody>
       </table>
     </div>

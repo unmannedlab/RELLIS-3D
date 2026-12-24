@@ -64,13 +64,13 @@ permalink: /
         <p class="eyebrow">New in December 2026</p>
         <h2>Dense depth for every annotated image.</h2>
       </div>
-      <p>Each of the 6,234 annotated frames now has a metric depth map, together with rectified stereo pairs and a recalibrated sensor set.</p>
+      <p>Each of the 6,234 annotated frames now has a metric depth map, together with rectified stereo pairs. The sensor calibration and the pose of every LiDAR scan were re-estimated from the driving data.</p>
     </div>
     <figure class="image-frame">
       <img src="{{ '/images/stereo_depth_overview.jpg' | relative_url }}" loading="lazy" alt="Stereo image, stereo depth, LiDAR-fused depth, color image and aligned color depth for one frame of each sequence">
       <figcaption class="caption">One frame per sequence. Left to right: rectified stereo image, stereo-only depth, depth fused with LiDAR, color image, and depth aligned to the color image.</figcaption>
     </figure>
-    <div class="button-row section-actions"><a class="button" href="{{ '/download/' | relative_url }}#depth">Get the depth data</a><a class="button button--quiet" href="{{ '/platform/' | relative_url }}#calibration">See the calibration</a></div>
+    <div class="button-row section-actions"><a class="button" href="{{ '/download/' | relative_url }}#depth">Get the depth data</a><a class="button button--quiet" href="{{ '/platform/' | relative_url }}#calibration">See the calibration</a><a class="button button--quiet" href="{{ '/platform/' | relative_url }}#poses">See the scan poses</a></div>
   </div>
 </section>
 

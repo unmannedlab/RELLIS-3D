@@ -43,7 +43,7 @@ rellis3d-devkit download --task example \
           <tr><td>vel-seg</td><td>Velodyne point cloud segmentation</td><td>6.1 GB</td></tr>
           <tr><td>stereo-depth</td><td>Stereo and depth estimation</td><td>20.0 GB</td></tr>
           <tr><td>odometry</td><td>Odometry and mapping</td><td>15.0 GB</td></tr>
-          <tr><td>calibrations</td><td>Calibration files only</td><td>27 KB</td></tr>
+          <tr><td>calibrations</td><td>Calibration files only</td><td>28 KB</td></tr>
         </tbody>
       </table>
     </div>
@@ -57,12 +57,14 @@ rellis3d-devkit download --task example \
       <h2>Synchronized frames with calibration.</h2>
       <p class="lead">Iterate over a sequence and ask for the data you need. This example needs the <code>rgbd-seg</code> preset.</p>
       <p>The devkit converts label IDs for training, looks up the transform between any two sensors, and turns depth maps into points in the frame you choose. PyTorch dataset classes are available with the <code>torch</code> extra.</p>
+      <p><code>Calibration.for_sequence</code> loads the current calibration. The depth maps were made with the one before it, which <code>Calibration.for_released_depth</code> loads.</p>
     </div>
     <div class="card citation-card">
 <pre>from rellis3d_devkit import (
     Calibration, Ontology, RellisSequence)
 
-calib = Calibration.for_sequence("00000")
+# The depth maps pair with the 2026-12-22 calibration
+calib = Calibration.for_released_depth("00000")
 ontology = Ontology.load()
 seq = RellisSequence("00000", root="~/rellis3d_dataset")
 
@@ -100,7 +102,7 @@ rellis3d-devkit eval validate seg2d_report.json</pre>
   <div class="wrap">
     <div class="section-head">
       <div><p class="eyebrow">Export and view</p><h2>Use the data in other tools.</h2></div>
-      <p>Trajectory export needs scan poses from <code>lidar-seg</code> and image timestamps from <code>rgbd-seg</code>.</p>
+      <p>Trajectory export needs the scan poses and their times, which come with <code>lidar-seg</code>, <code>vel-seg</code> and <code>odometry</code>.</p>
     </div>
     <div class="table-wrap">
       <table>

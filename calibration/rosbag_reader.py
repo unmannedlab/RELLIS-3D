@@ -185,7 +185,12 @@ _PC2_DTYPE = {
 }
 
 
-def decode_ros1_pointcloud2(raw: bytes) -> Dict[str, Any]:
+def decode_ros1_pointcloud2(raw: bytes, with_time: bool = False) -> Dict[str, Any]:
+    """Decode a ``sensor_msgs/PointCloud2`` into ``points`` (N x 4 float32: x, y, z, intensity).
+
+    With ``with_time`` the points are N x 5 float64 and the fifth column is the time of each
+    point in seconds after the header stamp (field ``t`` of Ouster clouds, in nanoseconds).
+    """
     buf = _Buf(raw)
     _, stamp, frame_id = buf.read_header()
     height, width = buf.read_fmt("<II")
@@ -219,7 +224,24 @@ def decode_ros1_pointcloud2(raw: bytes) -> Dict[str, Any]:
                 break
 
     finite = np.all(np.isfinite(pts[:, :3]), axis=1)
-    return {"stamp": stamp, "frame_id": frame_id, "points": pts[finite]}
+    if not with_time:
+        return {"stamp": stamp, "frame_id": frame_id, "points": pts[finite]}
+
+    if "t" not in fields:
+        raise ValueError(
+            f"point cloud of frame '{frame_id}' has no per-point time field 't' "
+            f"(fields: {sorted(fields)})"
+        )
+    timed = np.zeros((n_pts, 5), dtype=np.float64)
+    timed[:, :4] = pts
+    if n_pts > 0 and len(cloud_bytes) >= n_pts * point_step:
+        off, dt_id, _ = fields["t"]
+        dt = np.dtype(_PC2_DTYPE[dt_id]).newbyteorder(endian)
+        timed[:, 4] = (
+            np.ascontiguousarray(raw_u8[:, off : off + dt.itemsize]).view(dt).ravel().astype(np.float64)
+            * 1e-9
+        )
+    return {"stamp": stamp, "frame_id": frame_id, "points": timed[finite]}
 
 
 def decode_ros1_navsatfix(raw: bytes) -> Dict[str, Any]:
@@ -413,6 +435,37 @@ def _merge_time_windows(
     return merged
 
 
+def _select_bag_chunks(
+    conns: Dict[int, Tuple[str, str]],
+    chunks: Sequence[BagChunkInfo],
+    topics: Optional[Sequence[str]],
+    time_windows: Optional[Sequence[Tuple[float, float]]],
+) -> Tuple[set, List[BagChunkInfo]]:
+    """Connection ids of the wanted topics and the chunks that hold them inside the time windows."""
+    topic_set = set(topics) if topics is not None else None
+    wanted_cids = {
+        cid for cid, (t, _) in conns.items() if topic_set is None or t in topic_set
+    }
+    selected_chunks: List[BagChunkInfo] = []
+    if not wanted_cids:
+        return wanted_cids, selected_chunks
+
+    merged_wins = _merge_time_windows(time_windows) if time_windows is not None else None
+    win_idx = 0
+    for ch in chunks:
+        if not any(cid in ch.conn_counts for cid in wanted_cids):
+            continue
+        if merged_wins is not None:
+            while win_idx < len(merged_wins) and merged_wins[win_idx][1] < ch.start_time:
+                win_idx += 1
+            if win_idx >= len(merged_wins):
+                break
+            if ch.end_time < merged_wins[win_idx][0]:
+                continue
+        selected_chunks.append(ch)
+    return wanted_cids, selected_chunks
+
+
 def iter_ros1_bag_indexed(
     bag_path: PathLike,
     topics: Optional[Sequence[str]] = None,
@@ -427,28 +480,7 @@ def iter_ros1_bag_indexed(
         yield from iter_ros1_bag(bag_path, topics=topics)
         return
 
-    topic_set = set(topics) if topics is not None else None
-    wanted_cids = {
-        cid for cid, (t, _) in conns.items() if topic_set is None or t in topic_set
-    }
-    if not wanted_cids:
-        return
-
-    merged_wins = _merge_time_windows(time_windows) if time_windows is not None else None
-    win_idx = 0
-    selected_chunks: List[BagChunkInfo] = []
-    for ch in chunks:
-        if not any(cid in ch.conn_counts for cid in wanted_cids):
-            continue
-        if merged_wins is not None:
-            while win_idx < len(merged_wins) and merged_wins[win_idx][1] < ch.start_time:
-                win_idx += 1
-            if win_idx >= len(merged_wins):
-                break
-            if ch.end_time < merged_wins[win_idx][0]:
-                continue
-        selected_chunks.append(ch)
-
+    wanted_cids, selected_chunks = _select_bag_chunks(conns, chunks, topics, time_windows)
     if not selected_chunks:
         return
 
@@ -490,6 +522,149 @@ def iter_ros1_bag_indexed(
                     timestamp=float(secs) + float(nsecs) * 1e-9,
                     raw=sub_data,
                 )
+
+
+def iter_ros1_bag_small_topics(
+    bag_path: PathLike,
+    topics: Sequence[str],
+    time_windows: Optional[Sequence[Tuple[float, float]]] = None,
+) -> Iterator[BagMessage]:
+    """Read the messages of low-volume topics without loading the chunks they sit in.
+
+    A RELLIS-3D bag is tens of gigabytes of images and clouds with the small messages (IMU,
+    camera info) spread over nearly all chunks. Each chunk is followed by index records
+    (``IndexData``) that give the position of every message in it; this reader seeks to those
+    positions. Compressed chunks cannot be seeked into and are decompressed as a whole.
+    Messages come in file order per chunk; ``timestamp`` is the time the bag received them.
+    """
+    conns, chunks = read_ros1_bag_index(bag_path)
+    if not chunks or not conns:
+        yield from iter_ros1_bag(bag_path, topics=topics)
+        return
+
+    wanted_cids, selected_chunks = _select_bag_chunks(conns, chunks, topics, time_windows)
+    if not selected_chunks:
+        return
+
+    with open(bag_path, "rb") as f:
+        for ch in selected_chunks:
+            f.seek(ch.chunk_pos)
+            hlen_b = f.read(4)
+            if len(hlen_b) < 4:
+                continue
+            (hlen,) = struct.unpack("<I", hlen_b)
+            header = _parse_bag_header_fields(f.read(hlen))
+            (dlen,) = struct.unpack("<I", f.read(4))
+            if header.get("op", b"\x00")[0] != 0x05:
+                continue
+            comp = header.get("compression", b"none").decode("ascii", errors="ignore")
+            data_pos = f.tell()
+
+            if comp != "none":
+                chunk_raw = f.read(dlen)
+                if comp == "bz2":
+                    chunk_bytes = bz2.decompress(chunk_raw)
+                elif comp == "lz4":
+                    import lz4.frame  # type: ignore
+
+                    chunk_bytes = lz4.frame.decompress(chunk_raw)
+                else:
+                    raise RuntimeError(f"Unsupported ROS bag compression: {comp}")
+                for sub_hdr, sub_data in _iter_bag_records(chunk_bytes):
+                    if sub_hdr.get("op", b"\x00")[0] != 0x02:
+                        continue
+                    (cid,) = struct.unpack("<I", sub_hdr["conn"])
+                    if cid not in wanted_cids:
+                        continue
+                    tname, mtype = conns[cid]
+                    secs, nsecs = struct.unpack("<II", sub_hdr["time"])
+                    yield BagMessage(
+                        topic=tname,
+                        msgtype=mtype,
+                        timestamp=float(secs) + float(nsecs) * 1e-9,
+                        raw=sub_data,
+                    )
+                continue
+
+            # Uncompressed chunk: skip its content and read the index records behind it
+            f.seek(data_pos + dlen)
+            offsets: List[Tuple[int, int]] = []
+            for _ in range(len(ch.conn_counts)):
+                b = f.read(4)
+                if len(b) < 4:
+                    break
+                (hl,) = struct.unpack("<I", b)
+                h = _parse_bag_header_fields(f.read(hl))
+                (dl,) = struct.unpack("<I", f.read(4))
+                idx_data = f.read(dl)
+                if h.get("op", b"\x00")[0] != 0x04:
+                    break
+                (cid,) = struct.unpack("<I", h["conn"])
+                if cid not in wanted_cids:
+                    continue
+                (cnt,) = struct.unpack("<I", h["count"])
+                for i in range(cnt):
+                    _, _, off = struct.unpack_from("<III", idx_data, i * 12)
+                    offsets.append((int(off), cid))
+            offsets.sort()
+
+            for off, cid in offsets:
+                f.seek(data_pos + off)
+                (hl,) = struct.unpack("<I", f.read(4))
+                h = _parse_bag_header_fields(f.read(hl))
+                (dl,) = struct.unpack("<I", f.read(4))
+                if h.get("op", b"\x00")[0] != 0x02:
+                    continue
+                tname, mtype = conns[cid]
+                secs, nsecs = struct.unpack("<II", h["time"])
+                yield BagMessage(
+                    topic=tname,
+                    msgtype=mtype,
+                    timestamp=float(secs) + float(nsecs) * 1e-9,
+                    raw=f.read(dl),
+                )
+
+
+OS1_IMU_TOPIC = "/os1_cloud_node/imu"
+PYLON_CAMERA_INFO_TOPIC = "/pylon_camera_node/camera_info"
+
+
+def read_gyro_and_camera_stamps(
+    bag_path: PathLike,
+    time_windows: Optional[Sequence[Tuple[float, float]]] = None,
+    gyro_topic: str = OS1_IMU_TOPIC,
+    camera_info_topic: str = PYLON_CAMERA_INFO_TOPIC,
+) -> Dict[str, np.ndarray]:
+    """Read what motion correction needs besides images and clouds.
+
+    Returns ``gyro_times`` (N, header stamps in seconds, increasing), ``gyro`` (N x 3, rad/s in
+    the IMU axes) and ``camera_stamps`` (M, sorted header stamps of the Basler camera).
+    """
+    gyro_t: List[float] = []
+    gyro_w: List[Tuple[float, float, float]] = []
+    cam_t: List[float] = []
+    for msg in iter_ros1_bag_small_topics(
+        bag_path, topics=(gyro_topic, camera_info_topic), time_windows=time_windows
+    ):
+        if msg.topic == gyro_topic:
+            imu = decode_ros1_imu(msg.raw)
+            gyro_t.append(imu["stamp"])
+            gyro_w.append(imu["gyro"])
+        else:
+            cam_t.append(peek_ros1_header_stamp(msg.raw))
+
+    t = np.asarray(gyro_t, dtype=np.float64)
+    w = np.asarray(gyro_w, dtype=np.float64).reshape(-1, 3)
+    if t.shape[0] > 1:
+        order = np.argsort(t, kind="stable")
+        t, w = t[order], w[order]
+        keep = np.concatenate([[True], np.diff(t) > 0.0])
+        t, w = t[keep], w[keep]
+    return {
+        "gyro_times": t,
+        "gyro": w,
+        "camera_stamps": np.sort(np.asarray(cam_t, dtype=np.float64)),
+    }
 
 
 def iter_ros1_bag(
@@ -771,6 +946,7 @@ def iter_synced_stereo_frames(
     stride: int = 1,
     max_frames: Optional[int] = None,
     include_os1: bool = True,
+    os1_point_time: bool = False,
 ) -> Iterator[Dict[str, Any]]:
     """Stream hardware-timestamp-synchronized (Nerian L/R, Ouster OS1-64) frames from a ROS bag.
 
@@ -778,6 +954,8 @@ def iter_synced_stereo_frames(
     ~90 ms ROS transport skew between Basler, Nerian, and Ouster). When ``target_frames``
     ``[(stem, target_header_stamp), ...]`` is provided, uses chunk-indexed bag seeking to
     skip irrelevant chunks and yields one matched stereo+LiDAR bundle per target frame.
+    With ``os1_point_time`` the Ouster points are N x 5 float64, the fifth column being the
+    time of each point in seconds after ``os1_ts`` (needed for motion correction).
     """
     topics = list(_NERIAN_LEFT_TOPICS) + list(_NERIAN_RIGHT_TOPICS)
     if include_os1:
@@ -842,7 +1020,9 @@ def iter_synced_stereo_frames(
                     if abs(best_o[0] - t_ner) <= max_os1_slop:
                         t_os1 = best_o[0]
                         dt_os1_ner = t_os1 - t_ner
-                        os1_pts = decode_ros1_pointcloud2(best_o[1])["points"]
+                        os1_pts = decode_ros1_pointcloud2(best_o[1], with_time=os1_point_time)[
+                            "points"
+                        ]
 
                 img_l = decode_ros1_image(rl_raw)["image"]
                 img_r = decode_ros1_image(rr_raw)["image"]
@@ -913,7 +1093,9 @@ def iter_synced_stereo_frames(
                     if abs(best_o[0] - tl) <= max_os1_slop:
                         t_os1 = best_o[0]
                         dt_os1_ner = t_os1 - tl
-                        os1_pts = decode_ros1_pointcloud2(best_o[1])["points"]
+                        os1_pts = decode_ros1_pointcloud2(best_o[1], with_time=os1_point_time)[
+                            "points"
+                        ]
                 sec_i = int(tl)
                 ms_i = int(round((tl - sec_i) * 1000.0))
                 if ms_i >= 1000:

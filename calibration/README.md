@@ -1,6 +1,6 @@
 # RELLIS-3D Multi-Sensor Calibration Recovery Toolkit
 
-> **Current calibration: `2026-12-24c`.** This toolkit produced the calibration of 12/22/2026, and the numbers in this file describe that work. The calibration was since re-estimated from the five driving sequences, together with new Ouster scan poses (`2026-12-24b`), and the cameras were re-measured (`2026-12-24c`, one Basler transform per sequence); see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md) and the download links in the [main README](../README.md#calibration-download). The current depth maps (`2026-12-24c`) were rendered with the `2026-12-24c` calibration, the sensor clock offsets and motion correction from the `2026-12-24b` poses; `generate-depth` in this toolkit does not apply those steps or the per-sequence transform yet. The depth maps of 12/22/2026 pair with the 12/22/2026 calibration.
+> **Current calibration: `2026-12-24c`.** This toolkit produced the calibration of 12/22/2026, and the numbers in this file describe that work. The calibration was since re-estimated from the five driving sequences, together with new Ouster scan poses (`2026-12-24b`), and the cameras were re-measured (`2026-12-24c`, one Basler transform per sequence); see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md) and the download links in the [main README](../README.md#calibration-download). The current depth maps (`2026-12-24c`) were rendered with the `2026-12-24c` calibration, the sensor clock offsets and motion correction from the `2026-12-24b` poses; `generate-depth` in this toolkit applies all of these (command 9 below, and [Reproducing the depth maps](#reproducing-the-depth-maps)). The depth maps of 12/22/2026 pair with the 12/22/2026 calibration.
 
 Automated targetless and target-based calibration recovery for all sensors on the RELLIS-3D Clearpath Warthog platform:
 
@@ -79,7 +79,8 @@ python -m calibration run-all \
   --camera-info utils/example/camera_info.txt \
   --out calibration_out/full
 
-# 8. Multi-GPU stereo depth & Ouster-64 fused dense RGB-D generation (16-bit mm PNG)
+# 8. Multi-GPU stereo depth & Ouster-64 fused dense RGB-D generation (16-bit mm PNG),
+#    as for the depth maps of 12/22/2026
 python -m calibration generate-depth \
   --bag /path/to/20200213_trail_2.bag \
   --out depth_release/ \
@@ -91,6 +92,21 @@ python -m calibration generate-depth \
   --products rectified,pure,fused,basler \
   --target-dir /path/to/Rellis-3D/00000/pylon_camera_node_label_id \
   --static-scale 0.931326 --static-bias 2.5584 \
+  --target-slop 0.10 \
+  --gpus 0,1 --cpu-workers 8
+
+# 9. The same with calibration 2026-12-24c, sensor clock offsets and motion correction,
+#    as for the depth maps of 2026-12-24c. The Basler lens, the Basler transform of the
+#    sequence and the stereo constants come from the calibration file.
+python -m calibration generate-depth \
+  --bag /path/to/20200213_trail_2.bag \
+  --out depth_release/ \
+  --seq 00000 \
+  --bundle /path/to/calib_20261224c.yaml \
+  --poses /path/to/Rellis-3D/00000 \
+  --products pure,fused,basler \
+  --target-dir /path/to/Rellis-3D/00000/pylon_camera_node_label_id \
+  --target-slop 0.10 \
   --gpus 0,1 --cpu-workers 8
 ```
 
@@ -108,3 +124,38 @@ import cv2, numpy as np
 depth_mm = cv2.imread("Rellis-3D/00000/pylon_camera_node_depth/frame000364-1581624689_150.png", cv2.IMREAD_UNCHANGED)
 depth_m = depth_mm.astype(np.float32) / 1000.0  # 0.0 = invalid
 ```
+
+The figures in the list above describe the maps of 12/22/2026. For the `2026-12-24c` maps see the [depth release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/README.md).
+
+### Clock offsets and motion correction
+
+The Ouster sweeps for 100 ms, the stereo pair and the Basler camera expose at other moments, the camera stamps are 1.5 ms early, and the vehicle moves in between. With `--poses` (`calibration/motion.py`):
+
+- every Ouster point is moved into the Ouster frame at the stereo exposure, using its own time (field `t` of the cloud);
+- the fused depth is moved from the stereo exposure to the Basler exposure before it is projected into the Basler image;
+- the clock offsets are taken from the `clock` block of the calibration file (`2026-12-24b` or later).
+
+`--poses` takes the scan poses of the sequence: `poses.txt`, or the sequence folder of the [`2026-12-24b` pose release](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_poses_20261224b.zip) (`T_world_os1`, one row per scan), with the time of every row in `times.txt` (`--pose-times`). Between two poses the position follows a cubic spline; the rotation follows the Ouster gyro (`/os1_cloud_node/imu`, read from the bag) and is pinned to the poses. Without `--poses` nothing is moved, as for the maps of 12/22/2026.
+
+The trajectory behind the pose release is also available at its own knots in full precision: [`Rellis_3D_lidar_pose_knots_20261224b.zip`](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_lidar_pose_knots_20261224b.zip), with `poses_knots.txt` and `times_knots.txt` per sequence. Pass both files (`--poses .../poses_knots.txt --pose-times .../times_knots.txt`). These poses are in the east-north-up frame of the sequence, not in the world frame of `poses.txt`; motion correction uses pose differences only, so either frame works.
+
+Three more things come from the calibration file when it holds them (`2026-12-24c`), so a command needs only `--bundle`:
+
+| From the calibration file | Used unless |
+|---|---|
+| Basler transform of the sequence (`transforms_T_anchor_sensor_by_sequence`), chosen by `--seq` or by the bag name | the file holds one transform only |
+| Basler lens (`cameras.pylon_camera`) | `--pylon-yaml` is given |
+| Stereo constants `d' = a * d + b` (`stereo.static_rig_disparity_affine`) | `--static-scale` / `--static-bias` are given, or `--model` is not the model they were fitted for |
+
+### Reproducing the depth maps
+
+| Maps | Command | Result on test frames |
+|---|---|---|
+| 12/22/2026 | 8, with `calibration_bundle.yaml` of 12/22/2026 | byte-identical files (30 frames of `00000`) |
+| `2026-12-24c`, all three products | 9, with the trajectory knots as `--poses` and `--pose-times` | byte-identical files (150 frames, 30 per sequence) |
+| `2026-12-24c`, stereo-only | 9, with the pose release | byte-identical files (same 150 frames) |
+| `2026-12-24c`, fused and Basler view | 9, with the pose release | 65 % of pixels equal, 90 % within 5 mm, 4 % off by more than 1 cm (same 150 frames) |
+
+The `2026-12-24c` maps were rendered from the trajectory itself, which has one knot per scan. The pose release holds that trajectory sampled at the scan stamps with 8 decimals. Rebuilt from those samples it differs by about 0.01 px in the images (up to 0.15 px, and 1 px in the last frame of `00001`, which ends 0.1 s after the last pose). A LiDAR point that lands on the neighbouring pixel changes the fused depth around it by millimetres. With the knot files the command gives byte-identical files.
+
+`--target-slop 0.10` is needed for both releases: one annotated frame has its stereo pair 81 ms away. A sequence takes 2.5 to 4 minutes longer with `--poses`, the time to read the gyro and the Basler stamps from the bag.

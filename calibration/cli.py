@@ -39,6 +39,7 @@ from .depth_pipeline import (
     collect_target_frames_from_list,
     copy_calibration_files_to_release,
     generate_depth_for_sequence,
+    static_affine_from_bundle,
 )
 from .rosbag_reader import extract_rellis_bag
 
@@ -250,12 +251,40 @@ def cmd_generate_depth(args: argparse.Namespace) -> None:
 
     gpus = [int(g.strip()) for g in args.gpus.split(",") if g.strip() != ""]
     products = [p.strip().lower() for p in args.products.split(",") if p.strip()]
-    static_affine = None
     if args.static_scale is not None or args.static_bias is not None:
         static_affine = (
             1.0 if args.static_scale is None else float(args.static_scale),
             0.0 if args.static_bias is None else float(args.static_bias),
         )
+    else:
+        # constants stored in the calibration file (2026-12-24 and later), if it has them for this model
+        static_affine = static_affine_from_bundle(args.bundle, args.model)
+        if static_affine is not None:
+            print(
+                f"Static rig disparity constants from {Path(args.bundle).name}: "
+                f"scale {static_affine[0]}, bias {static_affine[1]} px"
+            )
+
+    # Basler lens: the file given, else the calibration file, else the lens file of 12/22/2026
+    pylon_yaml = args.pylon_yaml
+    if pylon_yaml is None:
+        import yaml
+
+        bundle = yaml.safe_load(Path(args.bundle).read_text(encoding="utf-8"))
+        if (bundle.get("cameras") or {}).get("pylon_camera") is None:
+            pylon_yaml = "utils/example/pylon_camera_info.yaml"
+
+    # scan poses for motion correction: a pose file, or the folder of a sequence in the pose release
+    poses_txt = pose_times_txt = None
+    if args.poses:
+        poses_path = Path(args.poses)
+        poses_txt = poses_path / "poses.txt" if poses_path.is_dir() else poses_path
+        pose_times_txt = Path(args.pose_times) if args.pose_times else poses_txt.with_name("times.txt")
+        for f in (poses_txt, pose_times_txt):
+            if not f.is_file():
+                raise SystemExit(f"generate-depth: pose file not found: {f}")
+    elif args.pose_times:
+        raise SystemExit("generate-depth: --pose-times needs --poses")
 
     out_root = Path(args.out)
     out_seq = out_root / args.seq if args.seq else out_root
@@ -263,14 +292,16 @@ def cmd_generate_depth(args: argparse.Namespace) -> None:
         out_root,
         nerian_yaml=args.nerian_yaml,
         bundle_yaml=args.bundle,
-        pylon_yaml=args.pylon_yaml,
+        pylon_yaml=pylon_yaml,
     )
     summary = generate_depth_for_sequence(
         bag_path=args.bag,
         out_seq_dir=out_seq,
         nerian_yaml=args.nerian_yaml,
         bundle_yaml=args.bundle,
-        pylon_yaml=args.pylon_yaml,
+        pylon_yaml=pylon_yaml,
+        poses_txt=poses_txt,
+        pose_times_txt=pose_times_txt,
         seq_name=args.seq or Path(args.bag).stem,
         model_name=args.model,
         model_path=args.model_path,
@@ -456,17 +487,40 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--bag", required=True, help="Path to RELLIS-3D merged ROS 1 .bag file")
     sp.add_argument("--out", required=True, help="Output release root directory")
-    sp.add_argument("--seq", default="", help="Sequence ID subfolder (e.g., 00000)")
+    sp.add_argument(
+        "--seq",
+        default="",
+        help="Sequence ID subfolder (e.g., 00000); also selects the per-sequence transforms of the "
+        "calibration file (2026-12-24c: the Basler camera)",
+    )
     sp.add_argument(
         "--nerian-yaml",
         default="utils/nerian_camera_info.yaml",
         help="Confirmed Nerian stereo calibration YAML",
     )
-    sp.add_argument("--bundle", required=True, help="Confirmed calibration_bundle.yaml")
+    sp.add_argument(
+        "--bundle",
+        required=True,
+        help="Calibration file: calibration_bundle.yaml (12/22/2026) or calib_<release>.yaml",
+    )
     sp.add_argument(
         "--pylon-yaml",
-        default="utils/example/pylon_camera_info.yaml",
-        help="Confirmed Basler Pylon camera_info YAML or .txt",
+        default=None,
+        help="Basler Pylon camera_info YAML or .txt. Default: the lens stored in the calibration "
+        "file, or utils/example/pylon_camera_info.yaml if it stores none (12/22/2026)",
+    )
+    sp.add_argument(
+        "--poses",
+        default=None,
+        help="Scan poses of the sequence (poses.txt, or the sequence folder of the pose release "
+        "2026-12-24b, or poses_knots.txt of the knot archive together with --pose-times). "
+        "Switches on the clock offsets of the calibration file and motion "
+        "correction: Ouster points and fused depth are moved to the camera exposure times",
+    )
+    sp.add_argument(
+        "--pose-times",
+        default=None,
+        help="Times of the scan poses, one per row (default: times.txt next to --poses)",
     )
     sp.add_argument(
         "--model",
@@ -490,7 +544,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Match frames to timestamped entries in a split .lst file",
     )
-    sp.add_argument("--static-scale", type=float, default=None, help="Static rig disparity scale a (d' = a*d + b)")
+    sp.add_argument(
+        "--static-scale",
+        type=float,
+        default=None,
+        help="Static rig disparity scale a (d' = a*d + b). Default for scale and bias: the "
+        "constants stored in the calibration file for this model, else none (1, 0)",
+    )
     sp.add_argument("--static-bias", type=float, default=None, help="Static rig disparity bias b in px")
     sp.add_argument("--gpus", default="0", help="Comma-separated GPU IDs (e.g., '2,3', or '-1' for CPU)")
     sp.add_argument("--cpu-workers", type=int, default=8, help="CPU threads per GPU for fusion & PNG I/O")

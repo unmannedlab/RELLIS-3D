@@ -1,6 +1,6 @@
 # RELLIS-3D Multi-Sensor Calibration Recovery Toolkit
 
-> **Current calibration: `2026-12-24b`.** This toolkit produced the calibration of 12/22/2026, and the numbers in this file describe that work. The calibration was since re-estimated from the five driving sequences, together with new Ouster scan poses; see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md) and the download links in the [main README](../README.md#calibration-download). The released depth maps were rendered with the 12/22/2026 calibration and still pair with it.
+> **Current calibration: `2026-12-24c`.** This toolkit produced the calibration of 12/22/2026, and the numbers in this file describe that work. The calibration was since re-estimated from the five driving sequences, together with new Ouster scan poses (`2026-12-24b`), and the cameras were re-measured (`2026-12-24c`, one Basler transform per sequence); see the [release notes](https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md) and the download links in the [main README](../README.md#calibration-download). The current depth maps (`2026-12-24c`) were rendered with the `2026-12-24c` calibration, the sensor clock offsets and motion correction from the `2026-12-24b` poses; `generate-depth` in this toolkit does not apply those steps or the per-sequence transform yet. The depth maps of 12/22/2026 pair with the 12/22/2026 calibration.
 
 Automated targetless and target-based calibration recovery for all sensors on the RELLIS-3D Clearpath Warthog platform:
 

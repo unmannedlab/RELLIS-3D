@@ -38,12 +38,12 @@ rellis3d-devkit download --task example \
         <tbody>
           <tr><td>example</td><td>A quick look at a few labeled images and scans</td><td>29 MB</td></tr>
           <tr><td>rgb-seg</td><td>Image segmentation</td><td>11.7 GB</td></tr>
-          <tr><td>rgbd-seg</td><td>Image segmentation with aligned depth</td><td>15.4 GB</td></tr>
+          <tr><td>rgbd-seg</td><td>Image segmentation with aligned depth</td><td>14.9 GB</td></tr>
           <tr><td>lidar-seg</td><td>Ouster point cloud segmentation</td><td>15.2 GB</td></tr>
           <tr><td>vel-seg</td><td>Velodyne point cloud segmentation</td><td>6.1 GB</td></tr>
-          <tr><td>stereo-depth</td><td>Stereo and depth estimation</td><td>20.0 GB</td></tr>
+          <tr><td>stereo-depth</td><td>Stereo and depth estimation</td><td>19.7 GB</td></tr>
           <tr><td>odometry</td><td>Odometry and mapping</td><td>15.0 GB</td></tr>
-          <tr><td>calibrations</td><td>Calibration files only</td><td>28 KB</td></tr>
+          <tr><td>calibrations</td><td>Calibration files only</td><td>37 KB</td></tr>
         </tbody>
       </table>
     </div>
@@ -57,16 +57,15 @@ rellis3d-devkit download --task example \
       <h2>Synchronized frames with calibration.</h2>
       <p class="lead">Iterate over a sequence and ask for the data you need. This example needs the <code>rgbd-seg</code> preset.</p>
       <p>The devkit converts label IDs for training, looks up the transform between any two sensors, and turns depth maps into points in the frame you choose. PyTorch dataset classes are available with the <code>torch</code> extra.</p>
-      <p><code>Calibration.for_sequence</code> loads the current calibration. The depth maps were made with the one before it, which <code>Calibration.for_released_depth</code> loads.</p>
+      <p><code>seq.calib</code> is the current calibration of that sequence. <code>seq.released_depth_calib</code> is the calibration the depth maps on disk were rendered with, read from the unpacked depth archives.</p>
     </div>
     <div class="card citation-card">
-<pre>from rellis3d_devkit import (
-    Calibration, Ontology, RellisSequence)
+<pre>from rellis3d_devkit import Ontology, RellisSequence
 
-# The depth maps pair with the 2026-12-22 calibration
-calib = Calibration.for_released_depth("00000")
 ontology = Ontology.load()
 seq = RellisSequence("00000", root="~/rellis3d_dataset")
+# The calibration the depth maps were rendered with
+calib = seq.released_depth_calib
 
 needed = ("rgb", "label_2d", "depth_basler")
 for frame in seq.iter_frames(require=needed, stride=5):
@@ -109,7 +108,7 @@ rellis3d-devkit eval validate seg2d_report.json</pre>
         <thead><tr><th>Command</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td>export tum-traj 00000 -o 00000_gt.txt</td><td>Timestamped trajectory in TUM format</td></tr>
-          <tr><td>export kitti 00000 -o ./kitti_00000 --images --depth</td><td>KITTI folder layout with the current calibration</td></tr>
+          <tr><td>export kitti 00000 -o ./kitti_00000 --images --depth</td><td>KITTI folder layout with the calibration of the depth maps</td></tr>
           <tr><td>export rgbd-ply 00000 364 --color semantic -o frame364_sem.ply</td><td>Dense point cloud colored by class</td></tr>
           <tr><td>export mcap 00000 -o 00000.mcap</td><td>Transforms, poses and frame index for Foxglove (<code>mcap</code> extra)</td></tr>
           <tr><td>viz 00000 --stride 2 --max-frames 100</td><td>Interactive 3D view in Rerun (<code>viz</code> extra)</td></tr>

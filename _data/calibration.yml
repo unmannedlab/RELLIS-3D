@@ -1,20 +1,21 @@
-# Generated from calib_20261224b.yaml in the rellis3d-devkit registry; keep in sync with the devkit.
+# Generated from calib_20261224c.yaml in the rellis3d-devkit registry; keep in sync with the devkit.
+# The Basler row is transforms_T_anchor_sensor.pylon_camera, the mean of the five per-sequence transforms.
 - frame: pylon_camera
   label: Basler RGB camera
-  xyz: -0.277, +0.053, -0.278
-  rpy: -89.73, +0.37, +89.78
+  xyz: -0.252, +0.051, -0.241
+  rpy: -89.97, +0.43, +89.24
 - frame: velodyne
   label: Velodyne VLP-32C
   xyz: -0.150, +0.006, -0.209
   rpy: +0.19, -0.59, +178.93
 - frame: nerian_left
   label: Nerian stereo, left
-  xyz: -0.192, -0.144, -0.342
-  rpy: -89.67, +0.23, +90.64
+  xyz: -0.191, -0.143, -0.298
+  rpy: -89.70, +0.23, +90.58
 - frame: nerian_right
   label: Nerian stereo, right
-  xyz: -0.197, +0.106, -0.343
-  rpy: -89.55, +0.38, +90.72
+  xyz: -0.196, +0.107, -0.300
+  rpy: -89.57, +0.38, +90.65
 - frame: vectornav_imu
   label: VectorNav VN-300
   xyz: +0.413, +0.018, -0.100

@@ -45,7 +45,7 @@ description: The RELLIS-3D recording vehicle, sensors and calibration.
         <p class="eyebrow">Calibration, 24 December 2026</p>
         <h2>Sensor poses in the Ouster frame.</h2>
       </div>
-      <p>These values were estimated from the five driving sequences and replace earlier calibrations. Each row is the pose of a sensor in <code>os1_lidar</code>, so it maps points from that sensor into the Ouster frame.</p>
+      <p>These values were estimated from the five driving sequences and replace earlier calibrations. The cameras were measured again in release <code>2026-12-24c</code>. Each row is the pose of a sensor in <code>os1_lidar</code>, so it maps points from that sensor into the Ouster frame.</p>
     </div>
     <div class="table-wrap">
       <table>
@@ -57,7 +57,7 @@ description: The RELLIS-3D recording vehicle, sensors and calibration.
         </tbody>
       </table>
     </div>
-    <p class="table-note">The table is rounded. Load the full matrices, intrinsics, IMU transforms and clock offsets from the bundle, or with <code>Calibration.for_sequence("00000")</code> in the <a href="{{ '/devkit/' | relative_url }}">devkit</a>. On sequences left out of the solve, the reprojection error of the color camera is 2.5–3.7 px, against 3.9–4.8 px with the calibration of 22 December 2026. The depth maps were made with that earlier calibration; read them with <code>Calibration.for_released_depth("00000")</code>.</p>
+    <p class="table-note">The table is rounded. The rotation of the color camera is given for each sequence and differs by up to 0.14° between them; the row shows the mean. Load the full matrices, intrinsics, IMU transforms and clock offsets from the bundle, or with <code>Calibration.for_sequence("00000")</code> in the <a href="{{ '/devkit/' | relative_url }}">devkit</a>. LiDAR points land within 0.2 px of hand-labeled object outlines in the color image on average, against 3.2 px with the release before. The current depth maps were made with this calibration.</p>
     <div class="button-row">
       <a class="button" href="{{ site.data.packages.calib_bundle.url }}">Download calibration bundle</a>
       <a class="button button--quiet" href="{{ site.data.packages.release_notes.url }}">Release notes</a>

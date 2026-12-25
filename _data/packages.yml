@@ -45,6 +45,9 @@ lidar_split:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/Rellis_3D_lidar_split.zip
   size: 77 KB
 calib_bundle:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261224c.zip
+  size: 19 KB
+calib_bundle_20261224b:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/Rellis_3D_multi_sensor_calibration_20261224b.zip
   size: 10 KB
 calib_bundle_20261222:
@@ -52,13 +55,24 @@ calib_bundle_20261222:
   size: 9 KB
 release_notes:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/calibration/README.md
+depth_release_notes:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/README.md
 depth_basler_rgbd:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261224c.zip
+  size: 3.2 GB
+depth_basler_rgbd_20261222:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_pylon_camera_node_depth_20261222.zip
   size: 3.7 GB
 depth_fused_os1_stereo:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261224c.zip
+  size: 3.4 GB
+depth_fused_os1_stereo_20261222:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_depth_fused_os1_stereo_20261222.zip
   size: 3.4 GB
 depth_stereo_pure:
+  url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261224c.zip
+  size: 3.5 GB
+depth_stereo_pure_20261222:
   url: https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/Rellis_3D_stereo_depth_pure_20261222.zip
   size: 3.4 GB
 nerian_rectified_stereo:

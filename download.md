@@ -50,7 +50,7 @@ hf buckets sync hf://buckets/maskjp/RELLIS3D \
           <tr><td>Velodyne labels</td><td>Point labels transferred from Ouster</td><td>{{ p.vel_labels.size }}</td><td><a href="{{ p.vel_labels.url }}">Download</a></td></tr>
           <tr><td>Scan poses</td><td>A pose and a time for every Ouster scan, re-estimated December 2026. The <a href="{{ p.lidar_poses_20210614.url }}">June 2021 poses</a> remain available</td><td>{{ p.lidar_poses.size }}</td><td><a href="{{ p.lidar_poses.url }}">Download</a></td></tr>
           <tr><td>LiDAR splits</td><td>Train, validation and test lists</td><td>{{ p.lidar_split.size }}</td><td><a href="{{ p.lidar_split.url }}">Download</a></td></tr>
-          <tr><td>Calibration</td><td>All sensors, 24 December 2026. The depth maps were made with the <a href="{{ p.calib_bundle_20261222.url }}">22 December 2026 calibration</a>. Older versions are in the <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive">archive</a></td><td>{{ p.calib_bundle.size }}</td><td><a href="{{ p.calib_bundle.url }}">Download</a></td></tr>
+          <tr><td>Calibration</td><td>All sensors, release <code>2026-12-24c</code>, which the current depth maps were made with. <a href="{{ p.calib_bundle_20261224b.url }}">Release 2026-12-24b</a> and the <a href="{{ p.calib_bundle_20261222.url }}">22 December 2026 calibration</a> remain available. Older versions are in the <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/tree/calibration/archive">archive</a></td><td>{{ p.calib_bundle.size }}</td><td><a href="{{ p.calib_bundle.url }}">Download</a></td></tr>
           <tr><td>Ontology</td><td>Class IDs, names and colors</td><td>{{ p.ontology.size }}</td><td><a href="{{ p.ontology.url }}">Download</a></td></tr>
         </tbody>
       </table>
@@ -67,16 +67,17 @@ hf buckets sync hf://buckets/maskjp/RELLIS3D \
     </div>
     <div class="table-wrap">
       <table class="download-table">
-        <thead><tr><th>Package</th><th>Use it for</th><th>Resolution</th><th>Median error vs. Ouster, 1.5–40 m</th><th>Size</th><th>Link</th></tr></thead>
+        <thead><tr><th>Package</th><th>Use it for</th><th>Resolution</th><th>Median difference to Ouster, 1.5–40 m, by sequence</th><th>Size</th><th>Link</th></tr></thead>
         <tbody>
-          <tr><td>Color-aligned depth</td><td>RGB-D work with the color images and their labels</td><td>1920×1200</td><td>5.9–14.2 cm</td><td>{{ p.depth_basler_rgbd.size }}</td><td><a href="{{ p.depth_basler_rgbd.url }}">Download</a></td></tr>
-          <tr><td>LiDAR-fused depth</td><td>The most accurate depth in the stereo view</td><td>800×592</td><td>5.4–15.3 cm (12.4 cm on held-out LiDAR rings)</td><td>{{ p.depth_fused_os1_stereo.size }}</td><td><a href="{{ p.depth_fused_os1_stereo.url }}">Download</a></td></tr>
-          <tr><td>Stereo-only depth</td><td>Comparisons with LiDAR, since no LiDAR is used per frame</td><td>800×592</td><td>19.5 cm</td><td>{{ p.depth_stereo_pure.size }}</td><td><a href="{{ p.depth_stereo_pure.url }}">Download</a></td></tr>
+          <tr><td>Color-aligned depth</td><td>RGB-D work with the color images and their labels</td><td>1920×1200</td><td>7.1–14.2 cm</td><td>{{ p.depth_basler_rgbd.size }}</td><td><a href="{{ p.depth_basler_rgbd.url }}">Download</a></td></tr>
+          <tr><td>LiDAR-fused depth</td><td>The most accurate depth in the stereo view</td><td>800×592</td><td>5.8–14.6 cm</td><td>{{ p.depth_fused_os1_stereo.size }}</td><td><a href="{{ p.depth_fused_os1_stereo.url }}">Download</a></td></tr>
+          <tr><td>Stereo-only depth</td><td>Comparisons with LiDAR, since no LiDAR is used per frame</td><td>800×592</td><td>9.9–23.8 cm</td><td>{{ p.depth_stereo_pure.size }}</td><td><a href="{{ p.depth_stereo_pure.url }}">Download</a></td></tr>
           <tr><td>Stereo pairs</td><td>Running your own stereo method</td><td>800×592</td><td>Not applicable</td><td>{{ p.nerian_rectified_stereo.size }}</td><td><a href="{{ p.nerian_rectified_stereo.url }}">Download</a></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="table-note">The first two products use Ouster points as input, so their error against the same LiDAR is not an independent accuracy test. The <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/REPORT.md">verification report</a> describes the method and the held-out checks. The depth maps were rendered with the calibration of 22 December 2026, so turn them into points with that calibration: <code>Calibration.for_released_depth()</code> in the devkit.</p>
+    <p class="table-note">These are the maps of depth release <code>2026-12-24c</code>, rendered with the current calibration; the <a href="{{ p.depth_release_notes.url }}">release notes</a> describe them and their limits. The first two products use Ouster points as input, so their difference to the same LiDAR is not an independent accuracy test. Content farther than about 45 m is rendered too near. The stereo pairs are unchanged.</p>
+    <p class="table-note">The maps of 22 December 2026 remain available: <a href="{{ p.depth_basler_rgbd_20261222.url }}">color-aligned</a>, <a href="{{ p.depth_fused_os1_stereo_20261222.url }}">LiDAR-fused</a>, <a href="{{ p.depth_stereo_pure_20261222.url }}">stereo-only</a>, with their <a href="https://huggingface.co/buckets/maskjp/RELLIS3D/resolve/depth/REPORT.md">verification report</a>. They pair with the calibration of that date. Turn a depth map into points with the calibration it was rendered with: <code>seq.released_depth_calib</code> in the devkit reads it from the unpacked depth archives.</p>
   </div>
 </section>
 
